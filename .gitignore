@@ -1,0 +1,23 @@
+# model weights and tokenizer (downloaded by scripts/download_models.sh)
+models/
+*.bin
+# build outputs
+build/
+llama_seq
+llama_thr
+llama_simd
+llama_cuda
+stream
+*.o
+# python
+.venv/
+__pycache__/
+# latex intermediates
+report/*.aux
+report/*.log
+report/*.out
+report/*.bbl
+report/*.blg
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
