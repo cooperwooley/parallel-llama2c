@@ -11,6 +11,7 @@ STEPS_SMALL=${STEPS_SMALL:-256}
 STEPS_LARGE=${STEPS_LARGE:-128}
 PROMPT="Once upon a time"
 SEQ=build/llama_seq
+THR=build/llama_thr
 REF=build/run_ref
 TOKENIZER="$MODELS/tokenizer.bin"
 
@@ -68,8 +69,8 @@ ref_tokens() { # <model-name> <steps>
     echo "$file"
 }
 
-for bin in "$SEQ" "$REF"; do
-    [[ -x $bin ]] || { echo "missing $bin (run 'make seq ref')"; exit 1; }
+for bin in "$SEQ" "$REF" "$THR"; do
+    [[ -x $bin ]] || { echo "missing $bin (run 'make seq ref thr')"; exit 1; }
 done
 
 for model in stories15M stories42M stories110M; do
@@ -84,6 +85,20 @@ for model in stories15M stories42M stories110M; do
     check_text "$model: seq text matches upstream run.c" "$REF" "${args[@]}" -- "$SEQ" "${args[@]}"
     check_tokens "$model: seq --tokens is deterministic" \
         "$SEQ" "${args[@]}" --tokens -- cat "$(ref_tokens "$model" "$steps")"
+
+    # thr must reproduce seq's tokens exactly. Odd thread counts give uneven
+    # partitions; 12 > n_heads (6 or 8) leaves some attention workers idle.
+    if [[ $model == stories110M ]]; then thread_counts=(4 12); else thread_counts=(1 2 3 4 7 8 12); fi
+    for t in "${thread_counts[@]}"; do
+        for sync in spin cv; do
+            check_tokens "$model: thr --threads $t --sync $sync matches seq tokens" \
+                cat "$(ref_tokens "$model" "$steps")" -- "$THR" "${args[@]}" --tokens --threads "$t" --sync "$sync"
+        done
+    done
+    if [[ $model == stories15M ]]; then
+        check_tokens "$model: thr --threads 4 --pin matches seq tokens" \
+            cat "$(ref_tokens "$model" "$steps")" -- "$THR" "${args[@]}" --tokens --threads 4 --pin
+    fi
 done
 
 # --bench output format
@@ -105,6 +120,15 @@ if [[ -f $bench_model ]]; then
         pass "--bench --profile prints one summed line with 8 fields"
     else
         fail "--bench --profile prints one summed line with 8 fields" "got: $(tr '\n' '|' < "$TMP/prof.out")"
+    fi
+
+    "$THR" "$bench_model" -z "$TOKENIZER" -t 0 -n 32 -i "$PROMPT" --bench --runs 2 --warmup 0 \
+        --threads 3 > "$TMP/thrbench.out" 2> /dev/null
+    if [[ $(wc -l < "$TMP/thrbench.out") -eq 2 ]] \
+        && ! grep -qvE '^thr,stories15M,3,[1-2],[0-9]+\.[0-9]{3}$' "$TMP/thrbench.out"; then
+        pass "thr --bench reports the requested thread count"
+    else
+        fail "thr --bench reports the requested thread count" "got: $(tr '\n' '|' < "$TMP/thrbench.out")"
     fi
 else
     echo "SKIP  --bench format (no $bench_model)"
