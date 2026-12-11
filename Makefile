@@ -1,13 +1,13 @@
 # No -march=native and no -ffast-math on purpose: every backend must stay
-# bit-identical to the sequential one (the SIMD build opts in to its own flags).
+# bit-identical to the sequential one (the SIMD build opts in to its own flags and is checked separately).
 CXX      ?= g++
 CC       ?= gcc
 CXXFLAGS ?= -O3 -std=c++17 -Wall -Wextra -pthread
 
 BUILD := build
 
-.PHONY: all seq thr ref stream tsan test clean
-all: seq thr
+.PHONY: all seq thr simd ref stream tsan test clean
+all: seq thr simd
 
 # --- project binaries -------------------------------------------------------
 seq: $(BUILD)/llama_seq
@@ -15,12 +15,16 @@ $(BUILD)/llama_seq: src/llama_seq.cpp src/common.h | $(BUILD)
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 thr: $(BUILD)/llama_thr
-$(BUILD)/llama_thr: src/llama_thr.cpp src/thread_pool.h src/common.h | $(BUILD)
+$(BUILD)/llama_thr: src/llama_thr.cpp src/pool_backend.h src/thread_pool.h src/affinity.h src/common.h | $(BUILD)
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
-# Add further backends here, following the pattern above, e.g.
-#   simd: build/llama_simd from src/llama_simd.cpp src/common.h, extra flags -mavx2 -mfma
-# and append them to the .PHONY list and the `test` prerequisites.
+# -ffp-contract=off: GCC defaults to contracting a*b+c into FMAs once -mfma is
+# on. That would also fuse the scalar serial code (rmsnorm, RoPE, SwiGLU,
+# attention, ...), so the only difference from seq would no longer be the
+# explicit matmul intrinsics. With contraction off, FMAs come only from them.
+simd: $(BUILD)/llama_simd
+$(BUILD)/llama_simd: src/llama_simd.cpp src/pool_backend.h src/thread_pool.h src/affinity.h src/common.h | $(BUILD)
+	$(CXX) $(CXXFLAGS) -mavx2 -mfma -ffp-contract=off -o $@ $<
 
 # --- reference and micro-benchmarks -----------------------------------------
 # Unmodified upstream run.c, plain -O3, no OpenMP.
@@ -29,11 +33,11 @@ $(BUILD)/run_ref: third_party/llama2c/run.c | $(BUILD)
 	$(CC) -O3 -o $@ $< -lm
 
 stream: $(BUILD)/stream
-$(BUILD)/stream: bench/stream.cpp | $(BUILD)
+$(BUILD)/stream: bench/stream.cpp src/affinity.h | $(BUILD)
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 # --- tests --------------------------------------------------------------------
-test: seq ref thr
+test: seq ref thr simd
 	tests/test_correctness.sh
 
 # ThreadSanitizer run of the thread pool: both sync modes, plus a --bench run
@@ -50,7 +54,7 @@ tsan: $(BUILD)/llama_thr_tsan
 	$(TSAN_ENV) $(TSAN_RUN) $< $(TSAN_ARGS) -n 48 --tokens --threads 4 --sync cv > /dev/null
 	$(TSAN_ENV) $(TSAN_RUN) $< $(TSAN_ARGS) -n 16 --bench --runs 1 --warmup 0 --threads 3 > /dev/null
 	@echo "tsan: clean"
-$(BUILD)/llama_thr_tsan: src/llama_thr.cpp src/thread_pool.h src/common.h | $(BUILD)
+$(BUILD)/llama_thr_tsan: src/llama_thr.cpp src/pool_backend.h src/thread_pool.h src/affinity.h src/common.h | $(BUILD)
 	$(CXX) -O1 -g -fsanitize=thread -std=c++17 -Wall -Wextra -pthread -o $@ $<
 
 $(BUILD):

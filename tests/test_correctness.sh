@@ -12,6 +12,7 @@ STEPS_LARGE=${STEPS_LARGE:-128}
 PROMPT="Once upon a time"
 SEQ=build/llama_seq
 THR=build/llama_thr
+SIMD=build/llama_simd
 REF=build/run_ref
 TOKENIZER="$MODELS/tokenizer.bin"
 
@@ -69,8 +70,30 @@ ref_tokens() { # <model-name> <steps>
     echo "$file"
 }
 
-for bin in "$SEQ" "$REF" "$THR"; do
-    [[ -x $bin ]] || { echo "missing $bin (run 'make seq ref thr')"; exit 1; }
+# check_tokens_prefix <label> <reference-cmd...> -- <candidate-cmd...>
+# Like check_tokens, but a failure reports the first differing token index and
+# the common-prefix length (the SIMD backend may legitimately round differently
+# from seq, so how far it agrees is the useful number).
+check_tokens_prefix() {
+    local label=$1; shift
+    local ref=() cand=()
+    while [[ $1 != -- ]]; do ref+=("$1"); shift; done
+    shift
+    cand=("$@")
+    "${ref[@]}" > "$TMP/tok.ref" 2> /dev/null
+    "${cand[@]}" > "$TMP/tok.cand" 2> /dev/null
+    if cmp -s "$TMP/tok.ref" "$TMP/tok.cand"; then
+        pass "$label"
+    else
+        local first total
+        first=$(paste -d' ' "$TMP/tok.ref" "$TMP/tok.cand" | awk '$1 != $2 { print NR - 1; exit }')
+        total=$(wc -l < "$TMP/tok.ref")
+        fail "$label" "first differing token index ${first:-?}; ${first:-?} of $total tokens match"
+    fi
+}
+
+for bin in "$SEQ" "$REF" "$THR" "$SIMD"; do
+    [[ -x $bin ]] || { echo "missing $bin (run 'make seq ref thr simd')"; exit 1; }
 done
 
 for model in stories15M stories42M stories110M; do
@@ -99,6 +122,22 @@ for model in stories15M stories42M stories110M; do
         check_tokens "$model: thr --threads 4 --pin matches seq tokens" \
             cat "$(ref_tokens "$model" "$steps")" -- "$THR" "${args[@]}" --tokens --threads 4 --pin
     fi
+done
+
+# simd must reproduce seq's tokens exactly (strict), and its output must not
+# depend on the thread count (each row is one thread's fixed-order dot product).
+for model in stories15M stories42M stories110M; do
+    [[ -f $MODELS/$model.bin ]] || continue
+    steps=$STEPS_SMALL
+    [[ $model == stories110M ]] && steps=$STEPS_LARGE
+    args=("$MODELS/$model.bin" -z "$TOKENIZER" -t 0 -n "$steps" -i "$PROMPT")
+    if [[ $model == stories110M ]]; then thread_counts=(4 12); else thread_counts=(1 4 12); fi
+    for t in "${thread_counts[@]}"; do
+        check_tokens_prefix "$model: simd --threads $t matches seq tokens" \
+            cat "$(ref_tokens "$model" "$steps")" -- "$SIMD" "${args[@]}" --tokens --threads "$t"
+    done
+    check_tokens_prefix "$model: simd tokens identical for --threads 1 and 12" \
+        "$SIMD" "${args[@]}" --tokens --threads 1 -- "$SIMD" "${args[@]}" --tokens --threads 12
 done
 
 # --bench output format
