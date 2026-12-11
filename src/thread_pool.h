@@ -31,6 +31,7 @@
 #include <immintrin.h>
 #endif
 
+#include "affinity.h"
 #include "common.h"
 
 namespace llama {
@@ -55,7 +56,7 @@ public:
         : nthreads_(threads < 1 ? 1 : threads), mode_(mode) {
         std::vector<int> cpus;
         if (pin) {
-            cpus = allowed_cpus();
+            cpus = placement_order();  // one CPU per physical core first, SMT siblings last
             if (cpus.empty()) {
                 fprintf(stderr, "warning: cannot read CPU affinity, --pin ignored\n");
                 pin = false;
@@ -67,29 +68,18 @@ public:
         if (pin) pin_to(pthread_self(), cpus[0]);
 
         workers_.reserve(nthreads_ - 1);
-        for (int tid = 1; tid < nthreads_; tid++) {
-            workers_.emplace_back([this, tid] { worker_loop(tid); });
-            if (pin) pin_to(workers_.back().native_handle(), cpus[tid % cpus.size()]);
+        try {
+            for (int tid = 1; tid < nthreads_; tid++) {
+                workers_.emplace_back([this, tid] { worker_loop(tid); });
+                if (pin) pin_to(workers_.back().native_handle(), cpus[tid % cpus.size()]);
+            }
+        } catch (...) {
+            shutdown();  // thread creation failed: stop and join the workers already started
+            throw;
         }
     }
 
-    ~ThreadPool() {
-        if (workers_.empty()) return;
-        if (mode_ == SyncMode::Spin) {
-            // stop_ is published by the same release increment that wakes the
-            // workers, so a worker that sees the new epoch also sees stop_.
-            stop_.store(true, std::memory_order_relaxed);
-            epoch_.fetch_add(1, std::memory_order_release);
-        } else {
-            {
-                std::lock_guard<std::mutex> lock(mu_);
-                stop_.store(true, std::memory_order_relaxed);
-                generation_++;
-            }
-            cv_start_.notify_all();
-        }
-        for (std::thread& w : workers_) w.join();
-    }
+    ~ThreadPool() { shutdown(); }
 
     ThreadPool(const ThreadPool&) = delete;
     ThreadPool& operator=(const ThreadPool&) = delete;
@@ -190,23 +180,28 @@ private:
         }
     }
 
-    // CPUs this process may run on (respects taskset / Slurm cgroups), ascending.
-    static std::vector<int> allowed_cpus() {
-        std::vector<int> cpus;
-        cpu_set_t set;
-        CPU_ZERO(&set);
-        if (sched_getaffinity(0, sizeof(set), &set) != 0) return cpus;
-        for (int c = 0; c < CPU_SETSIZE; c++) {
-            if (CPU_ISSET(c, &set)) cpus.push_back(c);
+    // Wakes every worker with the stop flag set and joins them. Idempotent.
+    void shutdown() {
+        if (workers_.empty()) return;
+        if (mode_ == SyncMode::Spin) {
+            // stop_ is published by the same release increment that wakes the
+            // workers, so a worker that sees the new epoch also sees stop_.
+            stop_.store(true, std::memory_order_relaxed);
+            epoch_.fetch_add(1, std::memory_order_release);
+        } else {
+            {
+                std::lock_guard<std::mutex> lock(mu_);
+                stop_.store(true, std::memory_order_relaxed);
+                generation_++;
+            }
+            cv_start_.notify_all();
         }
-        return cpus;
+        for (std::thread& w : workers_) w.join();
+        workers_.clear();
     }
 
     static void pin_to(pthread_t thread, int cpu) {
-        cpu_set_t set;
-        CPU_ZERO(&set);
-        CPU_SET(cpu, &set);
-        int rc = pthread_setaffinity_np(thread, sizeof(set), &set);
+        int rc = pin_thread(thread, cpu);
         if (rc != 0) {
             static std::once_flag warned;
             std::call_once(warned, [rc] {

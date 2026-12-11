@@ -44,6 +44,8 @@
 #include <thread>
 #include <vector>
 
+#include "../src/affinity.h"
+
 namespace {
 
 constexpr std::size_t kAlign = 64;         // cache-line / block alignment (bytes)
@@ -230,14 +232,10 @@ bool run_config(int threads, std::size_t n, int reps, const std::vector<int> &pi
     return ok;
 }
 
+// Allowed CPUs in placement order (one per physical core first, SMT siblings
+// last), the same order the inference thread pool pins to.
 std::vector<int> allowed_cpus() {
-    std::vector<int> cpus;
-    cpu_set_t set;
-    CPU_ZERO(&set);
-    if (sched_getaffinity(0, sizeof(set), &set) == 0) {
-        for (int i = 0; i < CPU_SETSIZE; ++i)
-            if (CPU_ISSET(i, &set)) cpus.push_back(i);
-    }
+    std::vector<int> cpus = llama::placement_order();
     if (cpus.empty()) {
         const unsigned hc = std::thread::hardware_concurrency();
         for (unsigned i = 0; i < (hc ? hc : 1); ++i) cpus.push_back(static_cast<int>(i));
@@ -273,7 +271,7 @@ void usage(const char *prog, FILE *f) {
                  "                  number of allowed CPUs, plus that maximum)\n"
                  "  --n             doubles per array (default 67108864 = 512 MiB per array)\n"
                  "  --reps          repetitions per kernel (default 10)\n"
-                 "  --pin           pin thread i to the i-th CPU of the allowed affinity mask\n"
+                 "  --pin           pin thread i to the i-th allowed CPU (physical cores first, then SMT siblings)\n"
                  "stdout: CSV lines threads,kernel,best_gbs,median_gbs (GB/s = 1e9 bytes/s)\n",
                  prog);
 }
