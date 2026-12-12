@@ -9,6 +9,7 @@ Term project for COMP_SCI 5802 (Intro to Parallel Programming & Algorithms), Mis
 | `build/llama_seq`  | sequential baseline (C++ port of `run.c`, no OpenMP) |
 | `build/llama_thr`  | persistent `std::thread` pool: matmul rows and attention heads split statically |
 | `build/llama_simd` | `llama_thr` + AVX2/FMA dot product |
+| `build/llama_cuda` | optional CUDA build: weights and KV cache stay on the GPU, one kernel chain per token (`make cuda`) |
 | `build/stream`     | STREAM-style triad/read bandwidth benchmark (roofline ceiling) |
 
 All implementations share the serial code (`src/common.h`); only the matmul/attention
@@ -57,6 +58,25 @@ Set `MODULES="gcc/<version>"` if the default compiler is older than GCC 8.
 Locally, `bench/run_bench.sh results/local` runs the same sweep.
 
 Figures and report tables: `.venv/bin/python scripts/plot.py --results results/mill --out figures --tex report/generated/mill --prefix Mill`.
+
+## GPU (optional)
+
+`llama_cuda` is not part of `make`. It needs a CUDA toolkit (nvcc; the host code is
+built with the normal C++ compiler) and an NVIDIA GPU:
+
+```sh
+module load cuda                  # on the Mill; or: make cuda CUDA_HOME=/path/to/cuda
+make cuda                         # build/llama_cuda; CUDA_ARCH="80 86" to pick SM targets
+make test-cuda                    # greedy tokens vs llama_seq (prints how far they agree)
+build/llama_cuda models/stories42M.bin -t 0 -i "Once upon a time" --bench
+```
+
+Summation order on the GPU differs from the CPU's, so token-for-token agreement with
+`llama_seq` is checked but not guaranteed; `--threads` and `--profile` do not apply.
+On the Mill, add the GPU job to the submission with
+`GPU_PARTITION=<gpu-partition> bench/submit_all.sh` (`bench/slurm/gpu.sbatch`; set
+`GPU_MODULES="cuda/<version>"` if the default `cuda` module name is wrong). It writes
+`results/mill/e5_cuda.csv` and `gpu_sysinfo.txt`, which `scripts/plot.py` picks up for the E5 figure.
 
 ## Credit
 

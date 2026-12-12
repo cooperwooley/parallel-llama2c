@@ -21,10 +21,12 @@ if [ -n "${MODULES:-}" ]; then
     # batch shells are non-interactive: make sure the `module` function is defined
     if ! type module >/dev/null 2>&1; then
         # shellcheck disable=SC1091
-        source /etc/profile >/dev/null 2>&1 || true
+        set +u; source /etc/profile >/dev/null 2>&1 || true; set -u
     fi
     # shellcheck disable=SC2086  # MODULES is a space-separated list
+    set +u  # some module implementations read unset variables
     module load $MODULES
+    set -u
 fi
 
 echo "node: $(hostname)  job: ${SLURM_JOB_ID:-none}  cpus: $(nproc)"
