@@ -31,13 +31,13 @@ Model & $M$ (M) & MB/tok & AI & Ceiling & thr & simd & simd/ceil. \\
 }
 
 \newcommand{\DeskAmdahlTable}{%
-\begin{tabular}{@{}lrrrrrrr@{}}
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
-Model & matmul & attn. & serial & $f_\mathrm{meas}$ & $f_\mathrm{fit}^{\le c}$ & $f_\mathrm{fit}$ & $1/f_\mathrm{meas}$ \\
+Model & matmul & attn. & serial $f_\mathrm{meas}$ & $f_\mathrm{fit}^{\le c}$ & $f_\mathrm{fit}$ & $1/f_\mathrm{meas}$ \\
 \midrule
-15M & 97.5\% & 2.1\% & 0.48\% & 0.48\% & 3.92\% & 3.88\% & 208 \\
-42M & 97.7\% & 2.0\% & 0.32\% & 0.32\% & 2.94\% & 2.87\% & 308 \\
-110M & 98.0\% & 1.8\% & 0.24\% & 0.24\% & 2.78\% & 3.70\% & 408 \\
+15M & 97.5\% & 2.1\% & 0.48\% & 3.92\% & 3.88\% & 208 \\
+42M & 97.7\% & 2.0\% & 0.32\% & 2.94\% & 2.87\% & 308 \\
+110M & 98.0\% & 1.8\% & 0.24\% & 2.78\% & 3.70\% & 408 \\
 \bottomrule
 \end{tabular}
 }

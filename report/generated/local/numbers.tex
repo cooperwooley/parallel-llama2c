@@ -16,6 +16,15 @@
 %   \DeskThrOneToksFifteen: thr tok/s at 1 thread (15M)
 %   \DeskThrOneToksFortyTwo: thr tok/s at 1 thread (42M)
 %   \DeskThrOneToksOneTen: thr tok/s at 1 thread (110M)
+%   \DeskSeqEffBWFifteen: seq effective bandwidth, GB/s (tok/s x bytes per token) (15M)
+%   \DeskSeqEffBWFortyTwo: seq effective bandwidth, GB/s (tok/s x bytes per token) (42M)
+%   \DeskSeqEffBWOneTen: seq effective bandwidth, GB/s (tok/s x bytes per token) (110M)
+%   \DeskSimdOneEffBWFifteen: simd effective bandwidth at 1 thread, GB/s (15M)
+%   \DeskSimdOneEffBWFortyTwo: simd effective bandwidth at 1 thread, GB/s (42M)
+%   \DeskSimdOneEffBWOneTen: simd effective bandwidth at 1 thread, GB/s (110M)
+%   \DeskRegionsFifteen: parallel regions per token (8L+1) (15M)
+%   \DeskRegionsFortyTwo: parallel regions per token (8L+1) (42M)
+%   \DeskRegionsOneTen: parallel regions per token (8L+1) (110M)
 %   \DeskBestThrToksFifteen: best thr tok/s (15M)
 %   \DeskBestThrToksFortyTwo: best thr tok/s (42M)
 %   \DeskBestThrToksOneTen: best thr tok/s (110M)
@@ -49,6 +58,12 @@
 %   \DeskBestCudaToksFifteen: best cuda tok/s (15M)
 %   \DeskBestCudaToksFortyTwo: best cuda tok/s (42M)
 %   \DeskBestCudaToksOneTen: best cuda tok/s (110M)
+%   \DeskCudaEffBWFifteen: best cuda effective bandwidth, GB/s (15M)
+%   \DeskCudaEffBWFortyTwo: best cuda effective bandwidth, GB/s (42M)
+%   \DeskCudaEffBWOneTen: best cuda effective bandwidth, GB/s (110M)
+%   \DeskCudaOverSimdBestFifteen: best cuda / best simd (15M)
+%   \DeskCudaOverSimdBestFortyTwo: best cuda / best simd (42M)
+%   \DeskCudaOverSimdBestOneTen: best cuda / best simd (110M)
 %   \DeskSimdOverThrBestFifteen: best simd / best thr (15M)
 %   \DeskSimdOverThrBestFortyTwo: best simd / best thr (42M)
 %   \DeskSimdOverThrBestOneTen: best simd / best thr (110M)
@@ -115,6 +130,16 @@
 %   \DeskSyncThreadsAtCores: thread count used for SpinOverCvAtCores
 %   \DeskSpinOverCvAtMax: spin / cv tok/s ratio (15M) at the largest common thread count
 %   \DeskSyncThreadsMax: thread count used for SpinOverCvAtMax
+%   \DeskSyncRegionsFifteen: parallel regions per 15M token (8L+1)
+%   \DeskSyncSpinMsMax: spin: ms per 15M token at SyncThreadsMax
+%   \DeskSyncCvMsMax: cv: ms per 15M token at SyncThreadsMax
+%   \DeskSyncSpinUsRegionMax: spin: microseconds per region (15M) at SyncThreadsMax
+%   \DeskSyncCvUsRegionMax: cv: microseconds per region (15M) at SyncThreadsMax
+%   \DeskSyncExtraUsRegionMax: cv minus spin: extra microseconds per region (15M) at SyncThreadsMax
+%   \DeskSyncSpinToksMax: spin tok/s (15M, sync sweep median) at SyncThreadsMax
+%   \DeskSyncSpinToksMaxLo: slowest spin run (15M, sync sweep) at SyncThreadsMax
+%   \DeskSyncSpinToksMaxHi: fastest spin run (15M, sync sweep) at SyncThreadsMax
+%   \DeskThrToksAtSyncMaxFifteen: E1 thr tok/s (15M) at SyncThreadsMax, for comparison with the sync sweep
 
 \newcommand{\DeskParamsFifteen}{15.2}
 \newcommand{\DeskParamsFortyTwo}{41.7}
@@ -131,6 +156,15 @@
 \newcommand{\DeskThrOneToksFifteen}{109}
 \newcommand{\DeskThrOneToksFortyTwo}{36.9}
 \newcommand{\DeskThrOneToksOneTen}{13.7}
+\newcommand{\DeskSeqEffBWFifteen}{6.9}
+\newcommand{\DeskSeqEffBWFortyTwo}{6.4}
+\newcommand{\DeskSeqEffBWOneTen}{6.2}
+\newcommand{\DeskSimdOneEffBWFifteen}{55.5}
+\newcommand{\DeskSimdOneEffBWFortyTwo}{32.5}
+\newcommand{\DeskSimdOneEffBWOneTen}{31.6}
+\newcommand{\DeskRegionsFifteen}{49}
+\newcommand{\DeskRegionsFortyTwo}{65}
+\newcommand{\DeskRegionsOneTen}{97}
 \newcommand{\DeskBestThrToksFifteen}{945}
 \newcommand{\DeskBestThrToksFortyTwo}{338}
 \newcommand{\DeskBestThrToksOneTen}{96.6}
@@ -161,9 +195,15 @@
 \newcommand{\DeskBestSimdSpeedupFifteen}{29.5}
 \newcommand{\DeskBestSimdSpeedupFortyTwo}{12.0}
 \newcommand{\DeskBestSimdSpeedupOneTen}{8.5}
-\newcommand{\DeskBestCudaToksFifteen}{--}
-\newcommand{\DeskBestCudaToksFortyTwo}{--}
-\newcommand{\DeskBestCudaToksOneTen}{--}
+\newcommand{\DeskBestCudaToksFifteen}{2057}
+\newcommand{\DeskBestCudaToksFortyTwo}{1115}
+\newcommand{\DeskBestCudaToksOneTen}{548}
+\newcommand{\DeskCudaEffBWFifteen}{129}
+\newcommand{\DeskCudaEffBWFortyTwo}{191}
+\newcommand{\DeskCudaEffBWOneTen}{245}
+\newcommand{\DeskCudaOverSimdBestFifteen}{0.63}
+\newcommand{\DeskCudaOverSimdBestFortyTwo}{2.49}
+\newcommand{\DeskCudaOverSimdBestOneTen}{4.68}
 \newcommand{\DeskSimdOverThrBestFifteen}{3.47}
 \newcommand{\DeskSimdOverThrBestFortyTwo}{1.32}
 \newcommand{\DeskSimdOverThrBestOneTen}{1.21}
@@ -230,3 +270,13 @@
 \newcommand{\DeskSyncThreadsAtCores}{6}
 \newcommand{\DeskSpinOverCvAtMax}{4.91}
 \newcommand{\DeskSyncThreadsMax}{12}
+\newcommand{\DeskSyncRegionsFifteen}{49}
+\newcommand{\DeskSyncSpinMsMax}{1.22}
+\newcommand{\DeskSyncCvMsMax}{6.0}
+\newcommand{\DeskSyncSpinUsRegionMax}{25}
+\newcommand{\DeskSyncCvUsRegionMax}{123}
+\newcommand{\DeskSyncExtraUsRegionMax}{98}
+\newcommand{\DeskSyncSpinToksMax}{817}
+\newcommand{\DeskSyncSpinToksMaxLo}{741}
+\newcommand{\DeskSyncSpinToksMaxHi}{951}
+\newcommand{\DeskThrToksAtSyncMaxFifteen}{945}

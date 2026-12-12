@@ -56,7 +56,7 @@ GRAY = "#8c8c8c"
 GRID = "#e6e6e6"
 BLUE, ORANGE = "#257de0", "#f47230"
 IMPL_LS = {"thr": "-", "simd": "--"}
-W1, W2, H = 3.5, 7.16, 2.4
+W1, W2, H, H2 = 3.5, 7.16, 2.4, 2.0
 DPI = 300
 
 
@@ -118,6 +118,9 @@ class Data:
     def __init__(self, rdir, clock_ghz=None):
         self.e1 = defaultdict(lambda: defaultdict(list))  # (impl,model)->p->[tok/s]
         rows = read_csv(rdir / "e1_scaling.csv")
+        # optional GPU run (bench/slurm/gpu.sbatch): same columns, impl = cuda
+        if (rdir / "e5_cuda.csv").exists():
+            rows = (rows or []) + (read_csv(rdir / "e5_cuda.csv") or [])
         for r in rows or []:
             self.e1[(r["impl"], r["model"])][int(r["threads"])].append(
                 float(r["tok_per_s"]))
@@ -332,12 +335,14 @@ def save(fig, out, name):
     out.mkdir(parents=True, exist_ok=True)
     for ext in ("pdf", "png"):
         fig.savefig(out / f"{name}.{ext}", bbox_inches="tight", pad_inches=0.03,
-                    dpi=DPI)
+                    dpi=DPI, metadata={"CreationDate": None} if ext == "pdf"
+                    else None)
     plt.close(fig)
 
 
 def new_fig(w=W1, ncols=1, **kw):
-    return plt.subplots(1, ncols, figsize=(w, H), constrained_layout=True, **kw)
+    h = H if w == W1 else H2
+    return plt.subplots(1, ncols, figsize=(w, h), constrained_layout=True, **kw)
 
 
 def line(ax, x, y, model, ls="-", label=None, filled=True, **kw):
@@ -615,14 +620,14 @@ def fig_model(D, out):
         if ax is axs[0]:
             ax.set_ylabel("Throughput (tok/s)")
         direct_labels(ax, items)
-        if ax is axs[0]:
+        if ax is axs[-1]:
             col = MODELS[m]["color"]
             ax.legend(handles=[
                 Line2D([], [], color=col, ls="-", lw=1.2, label="thr"),
                 Line2D([], [], color=col, ls="--", lw=1.2, label="simd"),
                 Line2D([], [], color=GRAY, ls="-", lw=0.8, label="model (thr)"),
                 Line2D([], [], color=GRAY, ls="--", lw=0.8,
-                       label="model (simd)")], loc="upper left")
+                       label="model (simd)")], loc="lower right")
     save(fig, out, "model")
 
 
@@ -670,7 +675,7 @@ def fig_e5(D, out):
             cats.append((f"simd\n({p})", t))
         p, t = D.best("cuda", m)
         if t is not None:
-            cats.append(("cuda", t))
+            cats.append(("cuda\n(GPU)", t))
         vals = [c[1] for c in cats]
         ax.bar(range(len(cats)), vals, width=0.68, color=BLUE)
         for i, v in enumerate(vals):
@@ -781,6 +786,12 @@ def build_numbers(D):
        "sequential tok/s")
     PM("ThrOneToks", ifm(lambda m: fmt_tok(D.med("thr", m, 1))),
        "thr tok/s at 1 thread")
+    PM("SeqEffBW", ifm(lambda m: fmt(eff_bw(D, "seq", m, 1), 1)),
+       "seq effective bandwidth, GB/s (tok/s x bytes per token)")
+    PM("SimdOneEffBW", ifm(lambda m: fmt(eff_bw(D, "simd", m, 1), 1)),
+       "simd effective bandwidth at 1 thread, GB/s")
+    PM("Regions", lambda m: str(8 * MODELS[m]["layers"] + 1),
+       "parallel regions per token (8L+1)")
     PM("BestThrToks", ifm(lambda m: fmt_tok(D.best("thr", m)[1])),
        "best thr tok/s")
     PM("BestThrThreads", ifm(lambda m: fmt(D.best("thr", m)[0], 0)),
@@ -810,6 +821,13 @@ def build_numbers(D):
         else None)), "best simd speedup over seq")
     PM("BestCudaToks", ifm(lambda m: fmt_tok(D.best("cuda", m)[1])),
        "best cuda tok/s")
+    PM("CudaEffBW", ifm(lambda m: fmt(
+        eff_bw(D, "cuda", m, D.best("cuda", m)[0]) if D.best("cuda", m)[1]
+        else None, 0)), "best cuda effective bandwidth, GB/s")
+    PM("CudaOverSimdBest", ifm(lambda m: fmt(
+        D.best("cuda", m)[1] / D.best("simd", m)[1]
+        if D.best("cuda", m)[1] and D.best("simd", m)[1] else None, 2)),
+       "best cuda / best simd")
     PM("SimdOverThrBest", ifm(lambda m: fmt(
         D.best("simd", m)[1] / D.best("thr", m)[1]
         if D.best("simd", m)[1] and D.best("thr", m)[1] else None, 2)),
@@ -895,6 +913,32 @@ def build_numbers(D):
       "spin / cv tok/s ratio (15M) at the largest common thread count")
     A("SyncThreadsMax", str(sr["p_max"]) if sr else "--",
       "thread count used for SpinOverCvAtMax")
+    # per-token and per-region cost of the two hand-off modes (15M, sync sweep)
+    sp = D.sync.get(("spin", "stories15M"), {})
+    cvd = D.sync.get(("cv", "stories15M"), {})
+    pmax = sr["p_max"] if sr else None
+    regions = 8 * MODELS["stories15M"]["layers"] + 1
+    msp = 1e3 / float(np.median(sp[pmax])) if pmax else None
+    mcv = 1e3 / float(np.median(cvd[pmax])) if pmax else None
+    A("SyncRegionsFifteen", str(regions), "parallel regions per 15M token (8L+1)")
+    A("SyncSpinMsMax", fmt(msp, 2), "spin: ms per 15M token at SyncThreadsMax")
+    A("SyncCvMsMax", fmt(mcv, 1), "cv: ms per 15M token at SyncThreadsMax")
+    A("SyncSpinUsRegionMax", fmt(msp * 1e3 / regions if msp else None, 0),
+      "spin: microseconds per region (15M) at SyncThreadsMax")
+    A("SyncCvUsRegionMax", fmt(mcv * 1e3 / regions if mcv else None, 0),
+      "cv: microseconds per region (15M) at SyncThreadsMax")
+    A("SyncExtraUsRegionMax",
+      fmt((mcv - msp) * 1e3 / regions if msp and mcv else None, 0),
+      "cv minus spin: extra microseconds per region (15M) at SyncThreadsMax")
+    A("SyncSpinToksMax", fmt_tok(float(np.median(sp[pmax])) if pmax else None),
+      "spin tok/s (15M, sync sweep median) at SyncThreadsMax")
+    A("SyncSpinToksMaxLo", fmt_tok(min(sp[pmax]) if pmax else None),
+      "slowest spin run (15M, sync sweep) at SyncThreadsMax")
+    A("SyncSpinToksMaxHi", fmt_tok(max(sp[pmax]) if pmax else None),
+      "fastest spin run (15M, sync sweep) at SyncThreadsMax")
+    A("ThrToksAtSyncMaxFifteen",
+      fmt_tok(D.med("thr", "stories15M", pmax) if pmax else None),
+      "E1 thr tok/s (15M) at SyncThreadsMax, for comparison with the sync sweep")
     return mac
 
 
@@ -945,17 +989,17 @@ def build_tables(D, prefix):
     ce += "\\bottomrule\n\\end{tabular}\n"
     define("CeilingTable", ce)
 
-    am = ("\\begin{tabular}{@{}lrrrrrrr@{}}\n\\toprule\n"
-          "Model & matmul & attn. & serial & $f_\\mathrm{meas}$ & "
+    am = ("\\begin{tabular}{@{}lrrrrrr@{}}\n\\toprule\n"
+          "Model & matmul & attn. & serial $f_\\mathrm{meas}$ & "
           "$f_\\mathrm{fit}^{\\le c}$ & $f_\\mathrm{fit}$ & $1/f_\\mathrm{meas}$ "
           "\\\\\n\\midrule\n")
     for m in models:
         fm = D.fmeas(m)
         if fm is None:
-            am += f"{MODELS[m]['short']} & " + " & ".join(["--"] * 7) + " \\\\\n"
+            am += f"{MODELS[m]['short']} & " + " & ".join(["--"] * 6) + " \\\\\n"
             continue
         am += (f"{MODELS[m]['short']} & {pct(fm['matmul'])} & {pct(fm['attn'])} & "
-               f"{pct(fm['f'], 2)} & {pct(fm['f'], 2)} & "
+               f"{pct(fm['f'], 2)} & "
                f"{pct(D.ffit(m, D.cores), 2)} & {pct(D.ffit(m), 2)} & "
                f"{fmt(1 / fm['f'] if fm['f'] > 0 else None, 0)} \\\\\n")
     am += "\\bottomrule\n\\end{tabular}\n"
