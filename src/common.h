@@ -27,6 +27,8 @@
 #include <cstring>
 #include <ctime>
 #include <string>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace llama {
@@ -304,7 +306,7 @@ inline void timed(double* acc, F&& f) {
 // Matmul computes W (d,n) @ x (n,) -> xout (d,); attention fills s.xb for all
 // heads of the layer whose KV-cache offset is loff.
 template <class Backend>
-float* forward(Transformer& t, Backend& be, int token, int pos, Profile* prof) {
+float* forward_host(Transformer& t, Backend& be, int token, int pos, Profile* prof) {
     const Config& p = t.config;
     const TransformerWeights& w = t.weights;
     RunState& s = t.state;
@@ -382,6 +384,26 @@ float* forward(Transformer& t, Backend& be, int token, int pos, Profile* prof) {
     rmsnorm(x, x, w.rms_final_weight, dim);
     matmul(s.logits, x, w.wcls, p.dim, p.vocab_size);
     return s.logits;
+}
+
+// A backend that runs the whole decode step itself (e.g. on a GPU) instead of
+// supplying matmul()/attention() provides
+//   float* be.forward(Transformer& t, int token, int pos, Profile* prof);  // logits
+//   void be.attach(Transformer& t);  // called once by run_main before any forward()
+template <class Backend, class = void>
+struct has_device_forward : std::false_type {};
+template <class Backend>
+struct has_device_forward<Backend, std::void_t<decltype(std::declval<Backend&>().forward(
+                                       std::declval<Transformer&>(), 0, 0, (Profile*)nullptr))>>
+    : std::true_type {};
+
+template <class Backend>
+float* forward(Transformer& t, Backend& be, int token, int pos, Profile* prof) {
+    if constexpr (has_device_forward<Backend>::value) {
+        return be.forward(t, token, pos, prof);
+    } else {
+        return forward_host(t, be, token, pos, prof);
+    }
 }
 
 // ----------------------------------------------------------------------------
@@ -831,7 +853,7 @@ void run_bench(const Options& o, Transformer& t, Backend& be, Sampler& sampler,
 
 // Entry point shared by every backend executable. Backend must be constructible
 // as Backend(const Options&, const Config&) and provide threads(), matmul() and
-// attention() (see forward()).
+// attention() (see forward_host()), or the device hook described at forward().
 template <class Backend>
 int run_main(int argc, char** argv, const char* impl_name) {
     Options opts = parse_options(argc, argv);
@@ -843,6 +865,7 @@ int run_main(int argc, char** argv, const char* impl_name) {
     Tokenizer tokenizer(opts.tokenizer, transformer.config.vocab_size);
     Sampler sampler(transformer.config.vocab_size, opts.temperature, opts.topp, opts.seed);
     Backend be(opts, transformer.config);
+    if constexpr (has_device_forward<Backend>::value) be.attach(transformer);
 
     std::vector<int> prompt_tokens = encode_prompt(tokenizer, opts.prompt);
     if (opts.bench) {

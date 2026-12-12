@@ -6,7 +6,7 @@ CXXFLAGS ?= -O3 -std=c++17 -Wall -Wextra -pthread
 
 BUILD := build
 
-.PHONY: all seq thr simd ref stream tsan test clean
+.PHONY: all seq thr simd ref stream tsan test clean cuda test-cuda clean-cuda
 all: seq thr simd
 
 # --- project binaries -------------------------------------------------------
@@ -26,6 +26,31 @@ simd: $(BUILD)/llama_simd
 $(BUILD)/llama_simd: src/llama_simd.cpp src/pool_backend.h src/thread_pool.h src/affinity.h src/common.h | $(BUILD)
 	$(CXX) $(CXXFLAGS) -mavx2 -mfma -ffp-contract=off -o $@ $<
 
+# --- GPU (optional, not part of `all`) ---------------------------------------
+# Host code is compiled by $(CXX); only cuda_kernels.cu needs nvcc, which also
+# does the final link (it adds cudart). On the Mill: `module load cuda`, then
+# `make cuda`. Without a system toolkit point CUDA_HOME at one (bin/nvcc).
+# CUDA_ARCH is a list of SM numbers; the default is every one of 70 80 86 90 that
+# this nvcc can still target (CUDA 13 dropped sm_70), plus PTX for the newest.
+CUDA_HOME ?=
+NVCC      ?= $(if $(CUDA_HOME),$(CUDA_HOME)/bin/nvcc,nvcc)
+CUDA_ARCH ?= $(filter 70 80 86 90,$(patsubst sm_%,%,$(shell $(NVCC) --list-gpu-code 2>/dev/null)))
+CUDA_GENCODE = $(foreach a,$(CUDA_ARCH),-gencode arch=compute_$(a),code=sm_$(a)) \
+               -gencode arch=compute_$(lastword $(CUDA_ARCH)),code=compute_$(lastword $(CUDA_ARCH))
+NVCCFLAGS ?= -O3 -std=c++17 -ccbin $(CXX) -Xcompiler -Wall,-Wextra
+
+cuda: $(BUILD)/llama_cuda
+$(BUILD)/llama_cuda: $(BUILD)/llama_cuda.o $(BUILD)/cuda_kernels.o
+	$(NVCC) -ccbin $(CXX) -o $@ $^
+$(BUILD)/llama_cuda.o: src/llama_cuda.cpp src/cuda_kernels.h src/common.h | $(BUILD)
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+$(BUILD)/cuda_kernels.o: src/cuda_kernels.cu src/cuda_kernels.h | $(BUILD)
+	$(if $(strip $(CUDA_ARCH)),,$(error nvcc not found or it supports none of sm_70/80/86/90; set CUDA_HOME or CUDA_ARCH))
+	$(NVCC) $(NVCCFLAGS) $(CUDA_GENCODE) -c -o $@ $<
+
+clean-cuda:
+	rm -f $(BUILD)/llama_cuda $(BUILD)/llama_cuda.o $(BUILD)/cuda_kernels.o
+
 # --- reference and micro-benchmarks -----------------------------------------
 # Unmodified upstream run.c, plain -O3, no OpenMP.
 ref: $(BUILD)/run_ref
@@ -39,6 +64,10 @@ $(BUILD)/stream: bench/stream.cpp src/affinity.h | $(BUILD)
 # --- tests --------------------------------------------------------------------
 test: seq ref thr simd
 	tests/test_correctness.sh
+
+# Needs a GPU: greedy tokens of llama_cuda vs llama_seq.
+test-cuda: seq cuda
+	tests/test_cuda.sh
 
 # ThreadSanitizer run of the thread pool: both sync modes, plus a --bench run
 # that opens many fork-join regions. Any report aborts (halt_on_error) with
