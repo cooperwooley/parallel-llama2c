@@ -1,0 +1,232 @@
+% produced by scripts/plot.py
+% source: results/local
+% Macros (value includes \% where it is a percentage; '--' = not available):
+%   \DeskParamsFifteen: matmul parameters touched per token, millions (15M)
+%   \DeskParamsFortyTwo: matmul parameters touched per token, millions (42M)
+%   \DeskParamsOneTen: matmul parameters touched per token, millions (110M)
+%   \DeskBytesPerTokenMBFifteen: model bytes streamed per token, MB (15M)
+%   \DeskBytesPerTokenMBFortyTwo: model bytes streamed per token, MB (42M)
+%   \DeskBytesPerTokenMBOneTen: model bytes streamed per token, MB (110M)
+%   \DeskAIFifteen: arithmetic intensity, FLOP/byte (15M)
+%   \DeskAIFortyTwo: arithmetic intensity, FLOP/byte (42M)
+%   \DeskAIOneTen: arithmetic intensity, FLOP/byte (110M)
+%   \DeskSeqToksFifteen: sequential tok/s (15M)
+%   \DeskSeqToksFortyTwo: sequential tok/s (42M)
+%   \DeskSeqToksOneTen: sequential tok/s (110M)
+%   \DeskThrOneToksFifteen: thr tok/s at 1 thread (15M)
+%   \DeskThrOneToksFortyTwo: thr tok/s at 1 thread (42M)
+%   \DeskThrOneToksOneTen: thr tok/s at 1 thread (110M)
+%   \DeskBestThrToksFifteen: best thr tok/s (15M)
+%   \DeskBestThrToksFortyTwo: best thr tok/s (42M)
+%   \DeskBestThrToksOneTen: best thr tok/s (110M)
+%   \DeskBestThrThreadsFifteen: thread count of best thr (15M)
+%   \DeskBestThrThreadsFortyTwo: thread count of best thr (42M)
+%   \DeskBestThrThreadsOneTen: thread count of best thr (110M)
+%   \DeskBestThrSpeedupFifteen: best thr speedup over seq (15M)
+%   \DeskBestThrSpeedupFortyTwo: best thr speedup over seq (42M)
+%   \DeskBestThrSpeedupOneTen: best thr speedup over seq (110M)
+%   \DeskEffAtCoresFifteen: thr parallel efficiency at physical-core count (15M)
+%   \DeskEffAtCoresFortyTwo: thr parallel efficiency at physical-core count (42M)
+%   \DeskEffAtCoresOneTen: thr parallel efficiency at physical-core count (110M)
+%   \DeskEffAtMaxFifteen: thr parallel efficiency at max measured threads (15M)
+%   \DeskEffAtMaxFortyTwo: thr parallel efficiency at max measured threads (42M)
+%   \DeskEffAtMaxOneTen: thr parallel efficiency at max measured threads (110M)
+%   \DeskSimdOneToksFifteen: simd tok/s at 1 thread (15M)
+%   \DeskSimdOneToksFortyTwo: simd tok/s at 1 thread (42M)
+%   \DeskSimdOneToksOneTen: simd tok/s at 1 thread (110M)
+%   \DeskSimdOneSpeedupFifteen: simd@1 speedup over seq (15M)
+%   \DeskSimdOneSpeedupFortyTwo: simd@1 speedup over seq (42M)
+%   \DeskSimdOneSpeedupOneTen: simd@1 speedup over seq (110M)
+%   \DeskBestSimdToksFifteen: best simd tok/s (15M)
+%   \DeskBestSimdToksFortyTwo: best simd tok/s (42M)
+%   \DeskBestSimdToksOneTen: best simd tok/s (110M)
+%   \DeskBestSimdThreadsFifteen: thread count of best simd (15M)
+%   \DeskBestSimdThreadsFortyTwo: thread count of best simd (42M)
+%   \DeskBestSimdThreadsOneTen: thread count of best simd (110M)
+%   \DeskBestSimdSpeedupFifteen: best simd speedup over seq (15M)
+%   \DeskBestSimdSpeedupFortyTwo: best simd speedup over seq (42M)
+%   \DeskBestSimdSpeedupOneTen: best simd speedup over seq (110M)
+%   \DeskBestCudaToksFifteen: best cuda tok/s (15M)
+%   \DeskBestCudaToksFortyTwo: best cuda tok/s (42M)
+%   \DeskBestCudaToksOneTen: best cuda tok/s (110M)
+%   \DeskSimdOverThrBestFifteen: best simd / best thr (15M)
+%   \DeskSimdOverThrBestFortyTwo: best simd / best thr (42M)
+%   \DeskSimdOverThrBestOneTen: best simd / best thr (110M)
+%   \DeskSimdOverThrOneFifteen: simd@1 / thr@1 (15M)
+%   \DeskSimdOverThrOneFortyTwo: simd@1 / thr@1 (42M)
+%   \DeskSimdOverThrOneOneTen: simd@1 / thr@1 (110M)
+%   \DeskFmeasFifteen: measured serial fraction (profile, 1 thread) (15M)
+%   \DeskFmeasFortyTwo: measured serial fraction (profile, 1 thread) (42M)
+%   \DeskFmeasOneTen: measured serial fraction (profile, 1 thread) (110M)
+%   \DeskMatmulShareFifteen: matmul share of time at 1 thread (15M)
+%   \DeskMatmulShareFortyTwo: matmul share of time at 1 thread (42M)
+%   \DeskMatmulShareOneTen: matmul share of time at 1 thread (110M)
+%   \DeskAttnShareFifteen: attention share of time at 1 thread (15M)
+%   \DeskAttnShareFortyTwo: attention share of time at 1 thread (42M)
+%   \DeskAttnShareOneTen: attention share of time at 1 thread (110M)
+%   \DeskFfitFifteen: Amdahl serial fraction fitted over all p (15M)
+%   \DeskFfitFortyTwo: Amdahl serial fraction fitted over all p (42M)
+%   \DeskFfitOneTen: Amdahl serial fraction fitted over all p (110M)
+%   \DeskFfitCoresFifteen: Amdahl serial fraction fitted over p <= cores (15M)
+%   \DeskFfitCoresFortyTwo: Amdahl serial fraction fitted over p <= cores (42M)
+%   \DeskFfitCoresOneTen: Amdahl serial fraction fitted over p <= cores (110M)
+%   \DeskAmdahlBoundFifteen: Amdahl speedup bound 1/f_meas (15M)
+%   \DeskAmdahlBoundFortyTwo: Amdahl speedup bound 1/f_meas (42M)
+%   \DeskAmdahlBoundOneTen: Amdahl speedup bound 1/f_meas (110M)
+%   \DeskSerialMsOneFifteen: serial time per token at 1 thread, ms (15M)
+%   \DeskSerialMsOneFortyTwo: serial time per token at 1 thread, ms (42M)
+%   \DeskSerialMsOneOneTen: serial time per token at 1 thread, ms (110M)
+%   \DeskSerialMsMaxFifteen: serial time per token at max profiled threads, ms (15M)
+%   \DeskSerialMsMaxFortyTwo: serial time per token at max profiled threads, ms (42M)
+%   \DeskSerialMsMaxOneTen: serial time per token at max profiled threads, ms (110M)
+%   \DeskPredCeilToksFifteen: DRAM ceiling BW_max/bytes-per-token, tok/s (15M)
+%   \DeskPredCeilToksFortyTwo: DRAM ceiling BW_max/bytes-per-token, tok/s (42M)
+%   \DeskPredCeilToksOneTen: DRAM ceiling BW_max/bytes-per-token, tok/s (110M)
+%   \DeskPctCeilSimdFifteen: best simd as % of DRAM ceiling (15M)
+%   \DeskPctCeilSimdFortyTwo: best simd as % of DRAM ceiling (42M)
+%   \DeskPctCeilSimdOneTen: best simd as % of DRAM ceiling (110M)
+%   \DeskPctCeilThrFifteen: best thr as % of DRAM ceiling (15M)
+%   \DeskPctCeilThrFortyTwo: best thr as % of DRAM ceiling (42M)
+%   \DeskPctCeilThrOneTen: best thr as % of DRAM ceiling (110M)
+%   \DeskEffBWBestSimdFifteen: effective GB/s of best simd (15M)
+%   \DeskEffBWBestSimdFortyTwo: effective GB/s of best simd (42M)
+%   \DeskEffBWBestSimdOneTen: effective GB/s of best simd (110M)
+%   \DeskEffBWBestThrFifteen: effective GB/s of best thr (15M)
+%   \DeskEffBWBestThrFortyTwo: effective GB/s of best thr (42M)
+%   \DeskEffBWBestThrOneTen: effective GB/s of best thr (110M)
+%   \DeskStreamReadMax: STREAM read best, max over threads, GB/s
+%   \DeskStreamReadMaxThreads: thread count at which STREAM read peaks
+%   \DeskStreamReadOne: STREAM read best at 1 thread, GB/s
+%   \DeskStreamTriadMax: STREAM triad best, max over threads, GB/s
+%   \DeskStreamTriadOne: STREAM triad best at 1 thread, GB/s
+%   \DeskCores: physical cores (sockets x cores per socket)
+%   \DeskThreadsMax: largest thread count measured
+%   \DeskSmtWays: hardware threads per core
+%   \DeskCPUName: CPU model name
+%   \DeskLThree: L3 cache size
+%   \DeskMemGB: installed memory, GB (free -g)
+%   \DeskCompiler: compiler and version
+%   \DeskClockGHz: clock used for the compute roof, GHz
+%   \DeskClockAssumed: clock source: assumed 3.0 GHz, read from lscpu, or user-specified
+%   \DeskAvxPeakGflops: AVX2 FMA peak, GFLOP/s
+%   \DeskScalarPeakGflops: scalar ceiling, GFLOP/s
+%   \DeskMaxCV: largest run-to-run coefficient of variation in E1
+%   \DeskSpinOverCvAtCores: spin / cv tok/s ratio (15M) at the core count (nearest common <= cores)
+%   \DeskSyncThreadsAtCores: thread count used for SpinOverCvAtCores
+%   \DeskSpinOverCvAtMax: spin / cv tok/s ratio (15M) at the largest common thread count
+%   \DeskSyncThreadsMax: thread count used for SpinOverCvAtMax
+
+\newcommand{\DeskParamsFifteen}{15.2}
+\newcommand{\DeskParamsFortyTwo}{41.7}
+\newcommand{\DeskParamsOneTen}{109.5}
+\newcommand{\DeskBytesPerTokenMBFifteen}{63}
+\newcommand{\DeskBytesPerTokenMBFortyTwo}{171}
+\newcommand{\DeskBytesPerTokenMBOneTen}{447}
+\newcommand{\DeskAIFifteen}{0.50}
+\newcommand{\DeskAIFortyTwo}{0.50}
+\newcommand{\DeskAIOneTen}{0.50}
+\newcommand{\DeskSeqToksFifteen}{111}
+\newcommand{\DeskSeqToksFortyTwo}{37.3}
+\newcommand{\DeskSeqToksOneTen}{13.8}
+\newcommand{\DeskThrOneToksFifteen}{109}
+\newcommand{\DeskThrOneToksFortyTwo}{36.9}
+\newcommand{\DeskThrOneToksOneTen}{13.7}
+\newcommand{\DeskBestThrToksFifteen}{945}
+\newcommand{\DeskBestThrToksFortyTwo}{338}
+\newcommand{\DeskBestThrToksOneTen}{96.6}
+\newcommand{\DeskBestThrThreadsFifteen}{12}
+\newcommand{\DeskBestThrThreadsFortyTwo}{12}
+\newcommand{\DeskBestThrThreadsOneTen}{12}
+\newcommand{\DeskBestThrSpeedupFifteen}{8.5}
+\newcommand{\DeskBestThrSpeedupFortyTwo}{9.1}
+\newcommand{\DeskBestThrSpeedupOneTen}{7.0}
+\newcommand{\DeskEffAtCoresFifteen}{83\%}
+\newcommand{\DeskEffAtCoresFortyTwo}{88\%}
+\newcommand{\DeskEffAtCoresOneTen}{88\%}
+\newcommand{\DeskEffAtMaxFifteen}{71\%}
+\newcommand{\DeskEffAtMaxFortyTwo}{76\%}
+\newcommand{\DeskEffAtMaxOneTen}{58\%}
+\newcommand{\DeskSimdOneToksFifteen}{888}
+\newcommand{\DeskSimdOneToksFortyTwo}{190}
+\newcommand{\DeskSimdOneToksOneTen}{70.7}
+\newcommand{\DeskSimdOneSpeedupFifteen}{8.0}
+\newcommand{\DeskSimdOneSpeedupFortyTwo}{5.1}
+\newcommand{\DeskSimdOneSpeedupOneTen}{5.1}
+\newcommand{\DeskBestSimdToksFifteen}{3279}
+\newcommand{\DeskBestSimdToksFortyTwo}{448}
+\newcommand{\DeskBestSimdToksOneTen}{117}
+\newcommand{\DeskBestSimdThreadsFifteen}{12}
+\newcommand{\DeskBestSimdThreadsFortyTwo}{6}
+\newcommand{\DeskBestSimdThreadsOneTen}{4}
+\newcommand{\DeskBestSimdSpeedupFifteen}{29.5}
+\newcommand{\DeskBestSimdSpeedupFortyTwo}{12.0}
+\newcommand{\DeskBestSimdSpeedupOneTen}{8.5}
+\newcommand{\DeskBestCudaToksFifteen}{--}
+\newcommand{\DeskBestCudaToksFortyTwo}{--}
+\newcommand{\DeskBestCudaToksOneTen}{--}
+\newcommand{\DeskSimdOverThrBestFifteen}{3.47}
+\newcommand{\DeskSimdOverThrBestFortyTwo}{1.32}
+\newcommand{\DeskSimdOverThrBestOneTen}{1.21}
+\newcommand{\DeskSimdOverThrOneFifteen}{8.11}
+\newcommand{\DeskSimdOverThrOneFortyTwo}{5.16}
+\newcommand{\DeskSimdOverThrOneOneTen}{5.16}
+\newcommand{\DeskFmeasFifteen}{0.48\%}
+\newcommand{\DeskFmeasFortyTwo}{0.32\%}
+\newcommand{\DeskFmeasOneTen}{0.24\%}
+\newcommand{\DeskMatmulShareFifteen}{97.5\%}
+\newcommand{\DeskMatmulShareFortyTwo}{97.7\%}
+\newcommand{\DeskMatmulShareOneTen}{98.0\%}
+\newcommand{\DeskAttnShareFifteen}{2.1\%}
+\newcommand{\DeskAttnShareFortyTwo}{2.0\%}
+\newcommand{\DeskAttnShareOneTen}{1.8\%}
+\newcommand{\DeskFfitFifteen}{3.88\%}
+\newcommand{\DeskFfitFortyTwo}{2.87\%}
+\newcommand{\DeskFfitOneTen}{3.70\%}
+\newcommand{\DeskFfitCoresFifteen}{3.92\%}
+\newcommand{\DeskFfitCoresFortyTwo}{2.94\%}
+\newcommand{\DeskFfitCoresOneTen}{2.78\%}
+\newcommand{\DeskAmdahlBoundFifteen}{208}
+\newcommand{\DeskAmdahlBoundFortyTwo}{308}
+\newcommand{\DeskAmdahlBoundOneTen}{408}
+\newcommand{\DeskSerialMsOneFifteen}{0.043}
+\newcommand{\DeskSerialMsOneFortyTwo}{0.088}
+\newcommand{\DeskSerialMsOneOneTen}{0.178}
+\newcommand{\DeskSerialMsMaxFifteen}{0.059}
+\newcommand{\DeskSerialMsMaxFortyTwo}{0.133}
+\newcommand{\DeskSerialMsMaxOneTen}{0.249}
+\newcommand{\DeskPredCeilToksFifteen}{863}
+\newcommand{\DeskPredCeilToksFortyTwo}{316}
+\newcommand{\DeskPredCeilToksOneTen}{121}
+\newcommand{\DeskPctCeilSimdFifteen}{380\%}
+\newcommand{\DeskPctCeilSimdFortyTwo}{142\%}
+\newcommand{\DeskPctCeilSimdOneTen}{97\%}
+\newcommand{\DeskPctCeilThrFifteen}{110\%}
+\newcommand{\DeskPctCeilThrFortyTwo}{107\%}
+\newcommand{\DeskPctCeilThrOneTen}{80\%}
+\newcommand{\DeskEffBWBestSimdFifteen}{205.0}
+\newcommand{\DeskEffBWBestSimdFortyTwo}{76.5}
+\newcommand{\DeskEffBWBestSimdOneTen}{52.4}
+\newcommand{\DeskEffBWBestThrFifteen}{59.1}
+\newcommand{\DeskEffBWBestThrFortyTwo}{57.8}
+\newcommand{\DeskEffBWBestThrOneTen}{43.2}
+\newcommand{\DeskStreamReadMax}{54.0}
+\newcommand{\DeskStreamReadMaxThreads}{6}
+\newcommand{\DeskStreamReadOne}{28.9}
+\newcommand{\DeskStreamTriadMax}{33.8}
+\newcommand{\DeskStreamTriadOne}{29.6}
+\newcommand{\DeskCores}{6}
+\newcommand{\DeskThreadsMax}{12}
+\newcommand{\DeskSmtWays}{2}
+\newcommand{\DeskCPUName}{AMD Ryzen 7 5800X3D 8-Core Processor}
+\newcommand{\DeskLThree}{96 MiB (1 instance)}
+\newcommand{\DeskMemGB}{15}
+\newcommand{\DeskCompiler}{g++ 15.2.0}
+\newcommand{\DeskClockGHz}{4.50}
+\newcommand{\DeskClockAssumed}{user-specified}
+\newcommand{\DeskAvxPeakGflops}{864}
+\newcommand{\DeskScalarPeakGflops}{54}
+\newcommand{\DeskMaxCV}{8.5\%}
+\newcommand{\DeskSpinOverCvAtCores}{2.60}
+\newcommand{\DeskSyncThreadsAtCores}{6}
+\newcommand{\DeskSpinOverCvAtMax}{4.91}
+\newcommand{\DeskSyncThreadsMax}{12}

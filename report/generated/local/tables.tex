@@ -1,0 +1,43 @@
+% produced by scripts/plot.py
+% tabular bodies (booktabs): \DeskPlatformTable, \DeskCeilingTable, \DeskAmdahlTable
+
+\newcommand{\DeskPlatformTable}{%
+\begin{tabular}{@{}ll@{}}
+\toprule
+Item & Value \\
+\midrule
+CPU & AMD Ryzen 7 5800X3D 8-Core Processor \\
+Sockets $\times$ cores $\times$ threads & 1 $\times$ 6 $\times$ 2 \\
+L3 cache & 96 MiB (1 instance) \\
+Memory & 15~GB \\
+STREAM read (max) & 54.0~GB/s (6~thr.) \\
+STREAM triad (max) & 33.8~GB/s (2~thr.) \\
+Compiler & g++ 15.2.0 \\
+\bottomrule
+\end{tabular}
+}
+
+\newcommand{\DeskCeilingTable}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Model & $M$ (M) & MB/tok & AI & Ceiling & thr & simd & simd/ceil. \\
+ & & & & (tok/s) & (tok/s, $p$) & (tok/s, $p$) & \\
+\midrule
+15M & 15.2 & 63 & 0.50 & 863 & 945 (12) & 3279 (12) & 380\% \\
+42M & 41.7 & 171 & 0.50 & 316 & 338 (12) & 448 (6) & 142\% \\
+110M & 109.5 & 447 & 0.50 & 121 & 96.6 (12) & 117 (4) & 97\% \\
+\bottomrule
+\end{tabular}
+}
+
+\newcommand{\DeskAmdahlTable}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Model & matmul & attn. & serial & $f_\mathrm{meas}$ & $f_\mathrm{fit}^{\le c}$ & $f_\mathrm{fit}$ & $1/f_\mathrm{meas}$ \\
+\midrule
+15M & 97.5\% & 2.1\% & 0.48\% & 0.48\% & 3.92\% & 3.88\% & 208 \\
+42M & 97.7\% & 2.0\% & 0.32\% & 0.32\% & 2.94\% & 2.87\% & 308 \\
+110M & 98.0\% & 1.8\% & 0.24\% & 0.24\% & 2.78\% & 3.70\% & 408 \\
+\bottomrule
+\end{tabular}
+}
