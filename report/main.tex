@@ -1,0 +1,228 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{url}
+\graphicspath{{../figures/local/}}
+
+% Desktop ("Desk") results, produced by scripts/plot.py.
+\input{generated/local/numbers.tex}
+\input{generated/local/tables.tex}
+% Mill cluster results, added when available.
+\newif\ifmill
+\IfFileExists{generated/mill/numbers.tex}{\milltrue\input{generated/mill/numbers.tex}\input{generated/mill/tables.tex}}{}
+\newcommand{\millpending}[1]{\textcolor{red}{[\emph{Mill pending:} #1]}}
+
+\newcommand{\seq}{\texttt{llama\_seq}}
+\newcommand{\thr}{\texttt{llama\_thr}}
+\newcommand{\simd}{\texttt{llama\_simd}}
+
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{How Far Does Tiny-LLaMA Decoding Scale on a Multicore CPU? Threads, Memory Bandwidth, and Amdahl's Law}
+
+\author{\IEEEauthorblockN{Cooper Wooley}
+\IEEEauthorblockA{Department of Computer Science, Missouri University of Science and Technology, Rolla, MO, USA\\
+CS 5802 Introduction to Parallel Programming and Algorithms, Fall 2026}}
+
+\maketitle
+
+\begin{abstract}
+Single-stream autoregressive decoding of a small Llama-2-style language model streams every weight once per token, so its parallel scaling is limited by how fast cores can fetch weights as well as by how much of the program is serial. We port Karpathy's \texttt{llama2.c} to C++17 and build three implementations that share all non-matrix code: a sequential baseline, a persistent-thread-pool version, and a version whose dot products use AVX2 FMA. We measure the TinyStories models with 15M, 42M, and 110M parameters on a six-core, twelve-thread desktop (Ryzen 7 5800X3D under WSL2), and compare them with a STREAM-derived roofline, an Amdahl fit, and a min(Amdahl, bandwidth) performance model. The scalar kernel is bound by floating-point add latency, not bandwidth: the 110M baseline consumes only about 6~GB/s, so threads scale almost linearly and the thread-pool version reaches \DeskBestThrSpeedupFifteen--\DeskBestThrSpeedupFortyTwo$\times$ on the small models. Vectorization removes the latency bound and exposes the memory wall: the 110M model peaks at \DeskPctCeilSimdOneTen{} of its DRAM ceiling with \DeskBestSimdThreadsOneTen{} threads, while 15M, served from the 96~MB L3 cache, and partly 42M exceed theirs. The measured serial fraction is below 0.5\%, yet the fitted fraction is about ten times larger; the gap comes from per-region synchronization, load imbalance, and a serial part that slows down as threads are added. A spin-versus-condition-variable ablation shows that the hand-off mechanism alone changes 15M throughput by up to \DeskSpinOverCvAtMax{}$\times$.
+\end{abstract}
+
+\begin{IEEEkeywords}
+parallel programming, LLM inference, Amdahl's law, roofline model, memory bandwidth, multicore CPU
+\end{IEEEkeywords}
+
+\section{Introduction}
+Large language model inference is usually discussed in terms of GPUs, but small models on CPUs remain relevant for edge devices, for testing, and for teaching how a memory-bound workload behaves on a multicore. Decoding one token at batch size one is dominated by matrix--vector products: each weight is read once, used for one multiply-add, and discarded. The arithmetic intensity is therefore about \DeskAIOneTen{}~FLOP per byte, far below the machine balance of any modern CPU, and one expects performance to be set by memory bandwidth in the manner of the roofline model~\cite{williams2009}. At the same time, Amdahl's law~\cite{amdahl1967,hill2008} predicts that any serial portion caps speedup. This project asks which of the two limits actually governs a multithreaded decoder, and how the answer changes with model size and with the quality of the single-thread kernel.
+
+We start from \texttt{llama2.c}~\cite{karpathy2023}, a single-file C implementation of Llama-2 inference, and port it to C++17 with a shared header that defines the transformer forward pass once, parameterized by a backend that supplies only the matrix--vector product and attention. We build and measure a sequential baseline, a thread-pool backend, and an AVX2 backend, on three TinyStories checkpoints~\cite{eldan2023}. The contributions are:
+(i) a parallel decomposition whose output is bit-identical to the baseline by construction, with a race-free thread pool checked under ThreadSanitizer~\cite{serebryany2009};
+(ii) a measurement of scaling, bandwidth, and serial fraction on one desktop, with every number in this report generated from the raw benchmark CSVs;
+(iii) an explanation of why the \emph{slowest} kernel scales best and why a model of min(Amdahl, bandwidth) tracks the data; and
+(iv) a synchronization ablation that isolates per-region hand-off cost.
+Results from an exclusive node of the Missouri S\&T Mill cluster will be added in the same framework.
+
+\section{Background}
+\textbf{Model.} The checkpoints follow the Llama-2 architecture~\cite{touvron2023}, a decoder-only transformer~\cite{vaswani2017} with RMSNorm~\cite{zhang2019}, rotary position embeddings~\cite{su2024}, and a SwiGLU feed-forward block~\cite{shazeer2020}. Table~\ref{tab:models} gives the dimensions. Per token and layer the program computes the $q$, $k$, $v$ and output projections ($4d^2$ weights), three feed-forward matrices ($3dh$ weights, hidden size $h$), attention over the cached keys and values, and finally a $d\times V$ classifier shared with the embedding table. The matrix--vector parameters touched per token are $M = L(4d^2+3dh)+dV$, shown in Table~\ref{tab:ceiling}. The work is $\approx 2M$~FLOP plus attention, and the bytes moved are $\approx 4M$ (fp32) plus key--value cache reads averaged over a 256-token context. Both scale with $M$, so the arithmetic intensity (AI) is \DeskAIFifteen{} FLOP/B for all three models.
+
+\begin{table}[t]
+\centering
+\caption{TinyStories checkpoints (fp32, vocabulary $V=32000$).}
+\label{tab:models}
+\footnotesize
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Model & $d$ & $h$ & $L$ & Heads & Seq. len. & Regions/token \\
+\midrule
+15M & 288 & 768 & 6 & 6 & 256 & 49 \\
+42M & 512 & 1376 & 8 & 8 & 1024 & 65 \\
+110M & 768 & 2048 & 12 & 12 & 1024 & 97 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Performance models.} Amdahl's law gives the speedup on $p$ processors as $S(p) = 1/(f + (1-f)/p)$ for serial fraction $f$. The roofline model bounds performance by $\min(\text{peak},\ \text{AI}\times \text{BW})$. We take BW from a STREAM-style microbenchmark~\cite{mccalpin1995} and use the read-only bandwidth as the roof, since the matrix--vector product only reads the weights; the triad kernel, whose write-allocate traffic lowers its figure, is reported for reference. For decoding, the ceiling reduces to tokens per second $\le$ BW / (bytes per token). Pope et al.~\cite{pope2023} analyze the same weight-streaming bound for large-scale transformer inference.
+
+\section{Parallelization Design}
+All implementations include one header, \texttt{common.h}, holding the forward pass, RMSNorm, RoPE, residual connections, SwiGLU, sampling by argmax, and the benchmark harness. A backend supplies only \texttt{matmul(xout, x, w, n, d)} and \texttt{attention(...)}, so everything else is the same machine code path in every build, and differences in speed or output can only come from those two functions.
+
+\textbf{Sequential baseline (\seq).} A direct port of the \texttt{run.c} loops. Its output is byte-identical to upstream \texttt{llama2.c} on all three models.
+
+\textbf{Thread pool (\thr).} A pool of persistent \texttt{std::thread}s is created once; the calling thread acts as worker~0 and $T-1$ additional workers are spawned. Each token executes $8L+1$ parallel regions: $q$, $k$, $v$, attention, $W_o$, $W_1$, $W_3$, $W_2$ in each layer, plus the classifier. This is 49, 65, and 97 regions per token for the three models (Table~\ref{tab:models}), so the per-region hand-off cost is paid tens of times per token. Work is dispatched as a function pointer plus a context pointer, avoiding a \texttt{std::function} allocation per region. Two hand-off modes exist:
+\begin{itemize}
+\item \texttt{spin} (default): a 64-byte-aligned atomic epoch counter is published with release ordering; workers spin on acquire loads with \texttt{\_mm\_pause}, yielding every 4096 spins, and completion is signaled through an atomic pending counter.
+\item \texttt{cv}: a mutex and condition variable, so each region costs a futex sleep and wake per worker.
+\end{itemize}
+The matrix--vector product splits the $d$ output rows into $T$ contiguous blocks whose sizes differ by at most one row (\texttt{split\_range}), the same rows on every token. Each output element is written by exactly one thread and each row's dot product is computed by that thread in the sequential order. Because the build uses neither \texttt{-ffast-math} nor \texttt{-march=native}, the compiler cannot reassociate the reduction, so \thr{} output is bit-identical to \seq{} for every $T$. The test suite checks this token for token against \seq{} for $T\in\{1,2,3,4,7,8,12\}$ on 15M and 42M and $T\in\{4,12\}$ on 110M, in both hand-off modes, and ThreadSanitizer reports no data races in the pool (15M, both modes, 3--4 threads). Attention splits heads across threads, so 15M, with six heads, cannot use more than six threads there.
+
+We deliberately did \emph{not} round row blocks to 64-byte (16-row) boundaries. An output row is written once per region, so a shared boundary line costs at most one coherence miss per thread per region, whereas rounding would create up to 33\% load imbalance for $d=288$ at 12 threads. False sharing is avoided where it matters: the epoch and pending counters live on separate 64-byte-aligned cache lines, and for these models each head's score row and output slice are whole cache lines (the backend warns otherwise).
+
+\textbf{Pinning.} With \texttt{--pin}, threads are placed one per physical core first and then on SMT siblings, using sysfs \texttt{thread\_siblings\_list} filtered by the \texttt{sched\_getaffinity} mask, so the placement respects Slurm cgroups. Our first version pinned in ascending CPU-id order, which on this machine put threads 0 and 1 on the two SMT siblings of one core; correcting the order was necessary for meaningful 2--6-thread results.
+
+\textbf{SIMD (\simd).} The same pool backend, but each row dot product uses AVX2 FMA with four independent 8-wide accumulators (32 floats per iteration), unaligned loads (the checkpoint's 28-byte header leaves the weights unaligned), a horizontal sum, and 8-wide and scalar cleanup loops for the remainder. This changes the summation order. Greedy tokens nevertheless matched \seq{} for all tested models and thread counts, but this is an observation and not a guarantee.
+
+\section{Experimental Setup}
+Each measurement decodes 256 tokens from a fixed prompt with temperature~0 and batch size~1, after one warm-up run, and we report the median tokens per second of five timed runs. Time covers decoding only and excludes model loading. Thread counts are 1, 2, 3, 4, 6, 8, 12, always pinned. The largest coefficient of variation across the five runs of any configuration is \DeskMaxCV{}. STREAM uses parallel first touch, \texttt{--pin}, and the best of ten repetitions. The synchronization sweep is a separate three-run experiment on the 15M model, so its absolute numbers differ from the main sweep (spin at 12 threads: 817 against 945 tok/s, with a run-to-run range of 741--951).
+
+The platform (Table~\ref{tab:platform}) is a desktop with an \DeskCPUName{}, which has eight physical cores, but we measure inside a WSL2 virtual machine that exposes \DeskCores{} cores with \DeskSmtWays{}-way SMT, i.e.\ \DeskThreadsMax{} hardware threads. Code is compiled with \DeskCompiler{} at \texttt{-O3 -std=c++17}; \simd{} adds \texttt{-mavx2 -mfma -ffp-contract=off}, so FMA appears only where the intrinsics request it. WSL2 cannot read the clock, so the compute roofs assume \DeskClockGHz{}~GHz, the maximum boost frequency. We call this platform ``Desk'' below. \millpending{Mill node: CPU model, sockets, cores, SMT, memory channels, L3, STREAM read/triad bandwidth, compiler; one row of Table~\ref{tab:platform} per platform.}
+
+\begin{table}[t]
+\centering
+\caption{Desktop (Desk) platform.}
+\label{tab:platform}
+\footnotesize
+\DeskPlatformTable
+\end{table}
+
+\section{Results}
+We label five experiments. E1 is strong scaling of \thr{} (Fig.~\ref{fig:speedup}); E2 compares all variants with the memory roof (Figs.~\ref{fig:bandwidth}, \ref{fig:roofline}, Table~\ref{tab:ceiling}); E3 decomposes the gap to Amdahl's law and ablates synchronization (Table~\ref{tab:amdahl}, Fig.~\ref{fig:sync}); E4 varies model size (Fig.~\ref{fig:model}); E5 summarizes the implementations (Fig.~\ref{fig:e5}).
+
+\subsection{E1: Thread scaling of the scalar kernel}
+Speedup is relative to \seq{}. Figure~\ref{fig:speedup}a shows nearly linear scaling of \thr{} up to the \DeskCores{} physical cores: parallel efficiency at \DeskCores{} threads is \DeskEffAtCoresFifteen{}, \DeskEffAtCoresFortyTwo{}, and \DeskEffAtCoresOneTen{} for 15M, 42M, and 110M (Fig.~\ref{fig:speedup}b). Scaling continues past the physical cores: at \DeskThreadsMax{} threads the speedups are \DeskBestThrSpeedupFifteen{}$\times$, \DeskBestThrSpeedupFortyTwo{}$\times$, and \DeskBestThrSpeedupOneTen{}$\times$, so the SMT siblings still contribute. Only the 110M curve bends between 8 and 12 threads.
+
+The explanation is that the scalar kernel is bound by latency, not by bandwidth. Without \texttt{-ffast-math}, GCC can neither vectorize nor reassociate the reduction in the dot product, so each row is one chain of dependent floating-point adds. Sequential 110M decoding runs at \DeskSeqToksOneTen{} tok/s; with about 219~MFLOP per token that is about 3.0~GFLOP/s, roughly one multiply-add per three cycles at \DeskClockGHz{}~GHz, matching the three-cycle floating-point add latency we assume for Zen~3. Meanwhile it consumes about 6~GB/s, against \DeskStreamReadOne{}~GB/s that a single core can read (STREAM, one thread). This is an inference from cycle accounting; hardware counters were unavailable under WSL2. It implies that adding cores adds independent chains and bandwidth demand grows linearly (Fig.~\ref{fig:bandwidth}a), and a second hardware thread on a core can presumably interleave a second chain into the idle floating-point pipelines.
+
+\begin{figure*}[t]
+\centering
+\begin{minipage}[t]{0.48\textwidth}\centering
+\includegraphics[width=\linewidth]{speedup.pdf}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}\centering
+\includegraphics[width=\linewidth]{efficiency.pdf}
+\end{minipage}
+\caption{(a) Speedup of \thr{} over \seq{} versus threads for the three models, with the ideal line and the Amdahl fit (dotted); both axes are logarithmic. (b) Parallel efficiency $E(p)=S(p)/p$. The vertical line marks the \DeskCores{} physical cores.}
+\label{fig:speedup}
+\end{figure*}
+
+\millpending{strong scaling of \thr{} to all cores of the Mill node; expected plateau once aggregate memory bandwidth saturates.}
+
+\subsection{E2: Memory bandwidth and the roofline}
+Figure~\ref{fig:bandwidth} plots the effective bandwidth, tok/s $\times$ bytes per token, against the STREAM read and triad curves. The read curve peaks at \DeskStreamReadMax{}~GB/s with \DeskStreamReadMaxThreads{} threads, the triad at \DeskStreamTriadMax{}~GB/s. For \thr{}, effective bandwidth rises linearly with threads and stays below the read roof except at the largest counts. For 110M it approaches the roof at \DeskThreadsMax{} threads, reaching \DeskEffBWBestThrOneTen{}~GB/s, which is where its speedup curve bends. The vectorized kernel behaves differently. At one thread \simd{} for 110M already streams about 32~GB/s (\DeskSimdOneToksOneTen{} tok/s), slightly above the single-core STREAM read figure of \DeskStreamReadOne{}~GB/s; it is limited by memory from then on, peaks at \DeskBestSimdThreadsOneTen{} threads at \DeskEffBWBestSimdOneTen{}~GB/s, and then declines slightly as extra threads add contention without adding bandwidth.
+
+Table~\ref{tab:ceiling} turns this into a per-model ceiling BW$_\mathrm{read}$/(bytes per token) and Fig.~\ref{fig:roofline} places the best runs on the roofline; all three models have AI $\approx$ \DeskAIFifteen{} and are far left of the ridge point. The 110M \simd{} run reaches \DeskPctCeilSimdOneTen{} of its ceiling. The 42M (\DeskBytesPerTokenMBFortyTwo{}~MB per token) and 15M (\DeskBytesPerTokenMBFifteen{}~MB) models reach \DeskPctCeilSimdFortyTwo{} and \DeskPctCeilSimdFifteen{} of theirs. They do not violate the roof: the 96~MB L3 of this part holds the whole 15M model and a large share of 42M, so the weights are served from cache rather than DRAM. \thr{} on 15M also exceeds its ceiling at \DeskThreadsMax{} threads (\DeskPctCeilThrFifteen{}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{bandwidth.pdf}
+\caption{Effective bandwidth (tokens per second times bytes per token) versus threads for (a) \thr{} and (b) \simd{}, with STREAM read and triad bandwidth. Axes are logarithmic. Values above the STREAM line indicate cache-served weights.}
+\label{fig:bandwidth}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{DRAM ceiling versus best measured throughput. $M$ is millions of matrix parameters per token; $p$ is the thread count of the best run; the last column is the best \simd{} run over the ceiling.}
+\label{tab:ceiling}
+\footnotesize
+\resizebox{\columnwidth}{!}{\DeskCeilingTable}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{roofline.pdf}
+\caption{Roofline (\DeskStreamReadMax{}~GB/s read roof; AVX2 FMA and scalar compute roofs at \DeskClockGHz{}~GHz, assumed) with the best \thr{} (open) and \simd{} (filled) run per model. All models have AI $\approx$ \DeskAIFifteen{}~FLOP/B; markers are offset horizontally for legibility.}
+\label{fig:roofline}
+\end{figure}
+
+\millpending{the same bandwidth and roofline analysis on the Mill node, where more memory channels should move the ridge and the \thr{} saturation point.}
+
+\subsection{E3: Amdahl's law and synchronization}
+Table~\ref{tab:amdahl} compares two serial fractions. $f_\mathrm{meas}$ comes from \texttt{--profile} at one thread: total decode time minus matmul time minus attention time. It is tiny (\DeskFmeasOneTen{} for 110M to \DeskFmeasFifteen{} for 15M) and shrinks with model size, because the serial work (norms, RoPE, residuals, argmax) is $O(d)$ or $O(h)$ while the matmul is $O(d^2)$. It would permit speedups of \DeskAmdahlBoundFifteen{} to \DeskAmdahlBoundOneTen{}. The fitted fraction $f_\mathrm{fit}$ is a closed-form least-squares fit in $1/S$ space,
+\begin{equation}
+f=\frac{\sum_p (1/S_p - 1/p)(1-1/p)}{\sum_p (1-1/p)^2},
+\end{equation}
+over $p\le$ cores ($f_\mathrm{fit}^{\le c}$) or all $p$. Over $p\le$ cores it is \DeskFfitCoresOneTen{}--\DeskFfitCoresFifteen{}, about 8 to 12 times larger than $f_\mathrm{meas}$.
+
+\begin{table}[t]
+\centering
+\caption{Time shares at one thread, measured serial fraction, fitted serial fractions, and the implied bound $1/f_\mathrm{meas}$.}
+\label{tab:amdahl}
+\footnotesize
+\resizebox{\columnwidth}{!}{\DeskAmdahlTable}
+\end{table}
+
+The sub-linearity is therefore not caused by serial code. Four effects account for it. (a) Per-region fork/join cost: there are $8L+1$ regions per token and the cost of waking and joining workers grows with $p$. (b) Load imbalance at small sizes: six attention heads on up to twelve threads, and $d=288$ rows on twelve threads. (c) The serial part itself slows with $p$: for 110M it grows from \DeskSerialMsOneOneTen{} to \DeskSerialMsMaxOneTen{}~ms per token between one and twelve threads (15M: \DeskSerialMsOneFifteen{} to \DeskSerialMsMaxFifteen{}; 42M: \DeskSerialMsOneFortyTwo{} to \DeskSerialMsMaxFortyTwo{}), because the main thread must pull activations written by other cores. (d) SMT sharing and the approach to the bandwidth limit beyond \DeskCores{} threads.
+
+The synchronization ablation (Fig.~\ref{fig:sync}) isolates (a) on 15M. The spin hand-off is \DeskSpinOverCvAtCores{}$\times$ faster than the condition variable at \DeskSyncThreadsAtCores{} threads and \DeskSpinOverCvAtMax{}$\times$ at \DeskSyncThreadsMax{}. With \texttt{cv}, throughput peaks around four to six threads and then falls. At 12 threads a 15M token takes about 6~ms with \texttt{cv} against 1.2~ms with spin; spread over 49 regions, that is about 120 against 25~$\mu$s per region, so the futex sleep and wake adds roughly 100~$\mu$s per region, about four times the region's actual work.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{sync.pdf}
+\caption{Throughput of \thr{} on 15M with spin and condition-variable (\texttt{cv}) hand-off versus threads (separate three-run sweep).}
+\label{fig:sync}
+\end{figure}
+
+\millpending{measured $f_\mathrm{meas}$ and $f_\mathrm{fit}$ on the Mill node and the spin versus \texttt{cv} gap at its core count.}
+
+\subsection{E4: Effect of model size, and a performance model}
+Larger models amortize the hand-off over more work per region. At \DeskCores{} threads the efficiency of \thr{} is \DeskEffAtCoresFifteen{} for 15M against \DeskEffAtCoresFortyTwo{} and \DeskEffAtCoresOneTen{} for 42M and 110M. At \DeskThreadsMax{} threads the order changes: 110M falls to \DeskEffAtMaxOneTen{} while 15M and 42M retain \DeskEffAtMaxFifteen{} and \DeskEffAtMaxFortyTwo{}, because only 110M is large enough to meet the DRAM bandwidth limit.
+
+Figure~\ref{fig:model} overlays a performance model that predicts throughput as
+\begin{equation}
+\hat{R}(p)=\min\Bigl(R_1\, S_\mathrm{Amdahl}(p;f_\mathrm{meas}),\ \frac{\mathrm{BW}_\mathrm{read}(p)}{\text{bytes per token}}\Bigr),
+\end{equation}
+where $R_1$ is the measured one-thread throughput of the same implementation in tok/s and $\mathrm{BW}_\mathrm{read}(p)$ is the STREAM read bandwidth at $p$ threads. Every input is measured; nothing is fitted to the scaling curves. Up to the \DeskCores{} physical cores it over-predicts \thr{} by at most about 15\%, a gap that grows with $p$ and is exactly the overhead that $f_\mathrm{meas}$ omits and $f_\mathrm{fit}$ absorbs (E3); beyond the cores, where SMT threads are not full processors and the DRAM term misjudges the cache-resident models, the error reaches about 20\% in either direction. For 110M \simd{}, the one configuration that is truly DRAM-bound, the model is within 10\% at every thread count. It under-predicts \simd{} on 15M and 42M by up to a factor of four, because the DRAM term is the wrong roof for cache-resident weights.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{model.pdf}
+\caption{Measured throughput of \thr{} and \simd{} (colored) and the min(Amdahl, bandwidth) model (gray) for (a) 15M, (b) 42M and (c) 110M. Vertical axes differ per panel.}
+\label{fig:model}
+\end{figure*}
+
+\millpending{whether the model, with the Mill STREAM curve, predicts the measured scaling there, and where the model-size crossover moves.}
+
+\subsection{E5: Comparison of implementations}
+Figure~\ref{fig:e5} summarizes each model. Best \thr{} is \DeskBestThrToksFifteen{}, \DeskBestThrToksFortyTwo{}, and \DeskBestThrToksOneTen{} tok/s, against \DeskSeqToksFifteen{}, \DeskSeqToksFortyTwo{}, and \DeskSeqToksOneTen{} for \seq{} (15M, 42M, 110M). With one thread, \simd{} is already \DeskSimdOneSpeedupFifteen{}$\times$, \DeskSimdOneSpeedupFortyTwo{}$\times$ and \DeskSimdOneSpeedupOneTen{}$\times$ faster than \seq{}, and the best \simd{} runs, at \DeskBestSimdThreadsFifteen{}, \DeskBestSimdThreadsFortyTwo{} and \DeskBestSimdThreadsOneTen{} threads, reach \DeskBestSimdToksFifteen{}, \DeskBestSimdToksFortyTwo{} and \DeskBestSimdToksOneTen{} tok/s (\DeskBestSimdSpeedupFifteen{}$\times$, \DeskBestSimdSpeedupFortyTwo{}$\times$, \DeskBestSimdSpeedupOneTen{}$\times$). The advantage of \simd{} over \thr{} at their best shrinks from \DeskSimdOverThrBestFifteen{}$\times$ at 15M to \DeskSimdOverThrBestOneTen{}$\times$ at 110M: when the weights come from DRAM, a faster kernel buys little once the memory system saturates.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{e5.pdf}
+\caption{Throughput of \seq{} (1 thread), the best \thr{} run (thread count in parentheses), \simd{} (1 thread), and the best \simd{} configuration (thread count in parentheses) for (a) 15M, (b) 42M and (c) 110M.}
+\label{fig:e5}
+\end{figure*}
+
+\millpending{\seq{}, \thr{}, and \simd{} on the Mill node and the core count at which each saturates.}
+
+\section{Discussion}
+\textbf{Latency-bound versus bandwidth-bound.} The naive scalar code scales better than the vectorized code precisely because it is slower per core. Its single-thread demand of about 6~GB/s would take roughly nine threads to reach the \DeskStreamReadMax{}~GB/s read roof, whereas a single \simd{} thread already consumes a core's worth of bandwidth and saturates at three to four threads. At 110M the best \simd{} run is only \DeskSimdOverThrBestOneTen{}$\times$ faster than the best \thr{} run (Fig.~\ref{fig:e5}c), and a roofline analysis that ignored the latency bound would wrongly label the scalar code as memory-bound at one thread.
+
+\textbf{The serial-fraction gap.} Profiling suggests $f<0.5\%$, but fitted values are roughly an order of magnitude larger. Amdahl's law with a constant $f$ is the wrong model of this program because cost components that look like ``parallel'' work are not ideal: the fork/join term scales with $p$, the serial part slows down with $p$, and the load is discretely imbalanced. This is consistent with Hill and Marty's observation that realistic multicore speedup requires accounting for overheads that Amdahl's law omits~\cite{hill2008}. The synchronization ablation supports this reading: replacing the hand-off mechanism alone changes the speedup at \DeskThreadsMax{} threads by a factor of \DeskSpinOverCvAtMax{}.
+
+\textbf{Why a cache-resident desktop is a useful contrast.} The 96~MB L3 of the 5800X3D holds the whole 15M model, so on this machine small models are compute- and synchronization-limited, and the 110M model is the only one that probes DRAM. A many-core node with a smaller cache per core, such as an HPC server, will see all three models become DRAM-bound. We therefore expect the scalar \thr{} to saturate DRAM at roughly BW divided by about 6~GB/s per core, and \simd{} after a few cores. \millpending{check this expectation against the measured Mill STREAM bandwidth and the cores at which \thr{} and \simd{} plateau.}
+
+\textbf{Limitations.} All measurements are from a WSL2 virtual machine that exposes six of eight cores, cannot read the clock (hence the assumed \DeskClockGHz{}~GHz for compute roofs), and adds virtualization noise (maximum CV \DeskMaxCV{}). We had no hardware counters, so the latency-bound explanation rests on cycle accounting, not on measured stalls. We use fp32 weights only, batch size one, and greedy decoding; larger batches, quantization, or sampling change the arithmetic intensity and the serial fraction. The desktop is a single socket, so NUMA effects are not yet exercised. The bit-identical guarantee holds for \thr{} but not for \simd{}.
+
+\section{Conclusion}
+A parallel LLM decoder is limited by whichever resource its kernel exhausts first. With a scalar kernel the limit is floating-point add latency, and the decoder scales almost linearly to the physical cores and beyond, reaching \DeskBestThrSpeedupFortyTwo{}$\times$ on 42M. With AVX2, the single-thread kernel is \DeskSimdOneSpeedupOneTen{}--\DeskSimdOneSpeedupFifteen{}$\times$ faster, and the 110M model is limited by memory bandwidth at \DeskPctCeilSimdOneTen{} of its STREAM-derived ceiling, while the smaller models are served from L3. The measured serial fraction is too small to explain the scaling losses; synchronization, imbalance, and a serial section that slows with thread count do, and a spin-based pool is essential for the 15M model. A min(Amdahl, bandwidth) model built only from measured inputs (one-thread throughput, profiled serial fraction, STREAM bandwidth) predicts the DRAM-bound configurations within about 15--20\% and exposes the cache-resident ones by how far they exceed it. The next step is to repeat the experiments on a Mill node to test whether the saturation points move as the model predicts.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
