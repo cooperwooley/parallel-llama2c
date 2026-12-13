@@ -31,6 +31,8 @@
 #include <utility>
 #include <vector>
 
+#include "numa.h"
+
 namespace llama {
 
 [[noreturn]] inline void die(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
@@ -41,6 +43,20 @@ inline void die(const char* fmt, ...) {
     va_end(ap);
     fputc('\n', stderr);
     exit(EXIT_FAILURE);
+}
+
+// Static partition of [0, n) into `parts` contiguous blocks; block `idx` is
+// [begin, end). Block sizes differ by at most one.
+//
+// Granularity is deliberately single rows/heads, not cache-line multiples:
+// every output element is written exactly once, after an n-element dot
+// product, so two threads sharing a cache line at a block boundary costs one
+// extra line transfer per boundary, which is negligible. Rounding blocks up to
+// 16 floats (64 bytes) would instead leave some threads with up to 33% more
+// work on the small dim=288 matrices and hurt load balance far more.
+inline void split_range(int n, int parts, int idx, int& begin, int& end) {
+    begin = static_cast<int>(static_cast<long long>(n) * idx / parts);
+    end = static_cast<int>(static_cast<long long>(n) * (idx + 1) / parts);
 }
 
 // ----------------------------------------------------------------------------
@@ -150,7 +166,8 @@ inline void memory_map_weights(TransformerWeights& w, const Config& p, const flo
     w.wcls = shared_weights ? w.token_embedding_table : ptr;
 }
 
-// A llama2.c checkpoint, memory-mapped read-only.
+// A llama2.c checkpoint, memory-mapped read-only. place_weights() can later
+// re-point `weights` at a private copy in anonymous memory (`placed`).
 struct Transformer {
     Config config;
     TransformerWeights weights;
@@ -158,13 +175,15 @@ struct Transformer {
     int fd = -1;
     float* data = nullptr;
     size_t file_size = 0;
+    bool shared_weights = false;  // classifier shares the token embedding table
+    void* placed = nullptr;       // same layout as the file, file_size bytes; owned
 
     explicit Transformer(const char* checkpoint) {
         FILE* file = fopen(checkpoint, "rb");
         if (!file) die("Couldn't open file %s", checkpoint);
         if (fread(&config, sizeof(Config), 1, file) != 1) die("Couldn't read config of %s", checkpoint);
         // a negative vocab size signals unshared classifier weights
-        bool shared_weights = config.vocab_size > 0;
+        shared_weights = config.vocab_size > 0;
         config.vocab_size = abs(config.vocab_size);
         fseek(file, 0, SEEK_END);
         file_size = ftell(file);
@@ -180,7 +199,11 @@ struct Transformer {
     }
     Transformer(const Transformer&) = delete;
     Transformer& operator=(const Transformer&) = delete;
+
+    // The memory the weights currently live in: the file mapping or the placed copy.
+    const void* weights_region() const { return placed ? placed : data; }
     ~Transformer() {
+        if (placed) munmap(placed, file_size);
         munmap(data, file_size);
         close(fd);
         free_run_state(state);
@@ -657,6 +680,19 @@ private:
 
 enum class SyncMode { Spin, Cv };
 
+// Where the weights live: the file mapping (page cache), or a private copy in
+// anonymous memory whose pages are interleaved over all NUMA nodes or placed on
+// the node of the thread that first writes them (see place_weights).
+enum class WeightPlacement { Mmap, Interleave, FirstTouch };
+
+inline const char* placement_name(WeightPlacement m) {
+    switch (m) {
+        case WeightPlacement::Interleave: return "interleave";
+        case WeightPlacement::FirstTouch: return "first-touch";
+        default: return "mmap";
+    }
+}
+
 struct Options {
     const char* checkpoint = nullptr;
     const char* tokenizer = "models/tokenizer.bin";
@@ -669,6 +705,8 @@ struct Options {
     int threads = 1;
     bool pin = false;  // pin worker threads to cores
     SyncMode sync = SyncMode::Spin;
+    WeightPlacement weights = WeightPlacement::Mmap;
+    const char* numa_report = nullptr;  // append per-node weight page counts to this CSV
     // modes
     bool bench = false;
     int runs = 5;
@@ -690,6 +728,11 @@ inline void usage(FILE* out, const char* prog) {
     fprintf(out, "  --threads N    number of worker threads, default 1 (alias -T)\n");
     fprintf(out, "  --pin          pin worker threads to cores\n");
     fprintf(out, "  --sync spin|cv thread synchronisation primitive, default spin\n");
+    fprintf(out, "  --weights mmap|interleave|first-touch\n");
+    fprintf(out, "                 weight placement: the mapped file (default), or a copy with pages\n");
+    fprintf(out, "                 interleaved over NUMA nodes / first touched by the owning thread\n");
+    fprintf(out, "                 (interleave and first-touch need the thr or simd backend)\n");
+    fprintf(out, "  --numa-report FILE  append the NUMA node page counts of the weights to FILE (CSV)\n");
     fprintf(out, "  --bench        time exactly -n steps per run; CSV output, no text\n");
     fprintf(out, "  --runs N       timed runs in --bench mode, default 5\n");
     fprintf(out, "  --warmup N     untimed runs before the timed ones, default 1\n");
@@ -730,7 +773,14 @@ inline Options parse_options(int argc, char** argv) {
             if (m == "spin") o.sync = SyncMode::Spin;
             else if (m == "cv") o.sync = SyncMode::Cv;
             else fail();
-        } else if (a == "--pin") o.pin = true;
+        } else if (a == "--weights") {
+            std::string m = value();
+            if (m == "mmap") o.weights = WeightPlacement::Mmap;
+            else if (m == "interleave") o.weights = WeightPlacement::Interleave;
+            else if (m == "first-touch") o.weights = WeightPlacement::FirstTouch;
+            else fail();
+        } else if (a == "--numa-report") o.numa_report = value();
+        else if (a == "--pin") o.pin = true;
         else if (a == "--bench") o.bench = true;
         else if (a == "--profile") o.profile = true;
         else if (a == "--tokens") o.tokens = true;
@@ -851,6 +901,123 @@ void run_bench(const Options& o, Transformer& t, Backend& be, Sampler& sampler,
     }
 }
 
+// Backends whose threads can run a region in parallel provide
+//   void be.parallel(F&& f);  // runs f(tid) once on each of be.threads() workers
+// (the same pinned workers that later compute the matmul rows).
+struct NoopRegion {
+    void operator()(int) const {}
+};
+template <class Backend, class = void>
+struct has_parallel : std::false_type {};
+template <class Backend>
+struct has_parallel<Backend,
+                    std::void_t<decltype(std::declval<Backend&>().parallel(std::declval<NoopRegion>()))>>
+    : std::true_type {};
+
+// Copies the checkpoint into anonymous memory and re-points t.weights at it.
+//
+// The copy keeps the file layout byte for byte (header included), so every row
+// has the same alignment as in the mapping; only the NUMA node of its pages
+// differs. With first-touch each matmul weight matrix is copied by the thread
+// that computes those rows in matmul (same split_range), so the kernel backs
+// each row with memory local to the thread that will read it on every token:
+// owner-computes = owner-places. With interleave the pages are spread round
+// robin over all nodes instead, whoever writes them.
+template <class Backend>
+void place_weights(Transformer& t, Backend& be, WeightPlacement mode, bool pinned) {
+    auto t0 = Clock::now();
+    const Config& p = t.config;
+    const TransformerWeights& w = t.weights;
+    const size_t bytes = t.file_size;
+    const char* src = reinterpret_cast<const char*>(t.data);
+
+    char* dst = static_cast<char*>(numa::alloc_anonymous(bytes));
+    if (!dst) die("cannot allocate %zu bytes for the weights copy", bytes);
+    if (mode == WeightPlacement::Interleave) numa::interleave(dst, bytes);
+
+    // Every matmul forward_host issues: W (d,n), rows [0,d) split over threads.
+    struct Matrix {
+        const float* w;
+        int n, d;
+    };
+    const int dim = p.dim;
+    const int kv_dim = (p.dim * p.n_kv_heads) / p.n_heads;
+    const int hidden_dim = p.hidden_dim;
+    std::vector<Matrix> mats;
+    for (unsigned long long l = 0; l < (unsigned long long)p.n_layers; l++) {
+        mats.push_back({w.wq + l * dim * dim, dim, dim});
+        mats.push_back({w.wk + l * dim * kv_dim, dim, kv_dim});
+        mats.push_back({w.wv + l * dim * kv_dim, dim, kv_dim});
+        mats.push_back({w.wo + l * dim * dim, dim, dim});
+        mats.push_back({w.w1 + l * dim * hidden_dim, dim, hidden_dim});
+        mats.push_back({w.w3 + l * dim * hidden_dim, dim, hidden_dim});
+        mats.push_back({w.w2 + l * dim * hidden_dim, hidden_dim, dim});
+    }
+    mats.push_back({w.wcls, dim, p.vocab_size});
+
+    // Byte range [begin, end) of rows [row_begin, row_end) of a matrix, as file offsets.
+    auto span = [&](const Matrix& m, int row_begin, int row_end) {
+        size_t base = reinterpret_cast<const char*>(m.w) - src;
+        return std::make_pair(base + (size_t)row_begin * m.n * sizeof(float),
+                              base + (size_t)row_end * m.n * sizeof(float));
+    };
+
+    const int threads = be.threads();
+    be.parallel([&](int tid) {
+        for (const Matrix& m : mats) {
+            int begin, end;
+            split_range(m.d, threads, tid, begin, end);
+            auto r = span(m, begin, end);
+            memcpy(dst + r.first, src + r.first, r.second - r.first);
+        }
+    });
+
+    // Everything the rows above do not cover (header, embedding table when it is
+    // not the classifier, RMS weights, legacy RoPE tables, tail) is read serially.
+    std::vector<std::pair<size_t, size_t>> covered;
+    for (const Matrix& m : mats) {
+        for (int tid = 0; tid < threads; tid++) {
+            int begin, end;
+            split_range(m.d, threads, tid, begin, end);
+            if (begin < end) covered.push_back(span(m, begin, end));
+        }
+    }
+    std::sort(covered.begin(), covered.end());
+    size_t cursor = 0;
+    for (const auto& iv : covered) {
+        if (iv.first < cursor) die("internal error: overlapping weight rows");
+        memcpy(dst + cursor, src + cursor, iv.first - cursor);
+        cursor = iv.second;
+    }
+    memcpy(dst + cursor, src + cursor, bytes - cursor);
+
+    if (memcmp(dst, src, bytes) != 0) die("weights copy does not match the checkpoint");
+
+    t.placed = dst;
+    memory_map_weights(t.weights, t.config, reinterpret_cast<const float*>(dst) + sizeof(Config) / sizeof(float),
+                       t.shared_weights);
+
+    if (mode == WeightPlacement::FirstTouch && !pinned) {
+        fprintf(stderr, "warning: --weights first-touch without --pin: threads may migrate, "
+                        "so placement is not guaranteed\n");
+    }
+    fprintf(stderr, "weights: %s copy, %.1f MiB, %d threads, %.2f s\n", placement_name(mode),
+            bytes / (1024.0 * 1024.0), threads, seconds_since(t0));
+}
+
+// Appends one CSV row per NUMA node that holds pages of the weights in use.
+inline void write_numa_report(const char* path, const Options& o, const Transformer& t,
+                              const char* impl_name, int threads) {
+    FILE* f = fopen(path, "a");
+    if (!f) die("cannot open %s for appending", path);
+    const std::string model = model_name(o.checkpoint);
+    for (const auto& kv : numa::page_histogram(t.weights_region(), t.file_size)) {
+        fprintf(f, "%s,%s,%s,%d,%d,%zu\n", placement_name(o.weights), impl_name, model.c_str(), threads,
+                kv.first, kv.second);
+    }
+    fclose(f);
+}
+
 // Entry point shared by every backend executable. Backend must be constructible
 // as Backend(const Options&, const Config&) and provide threads(), matmul() and
 // attention() (see forward_host()), or the device hook described at forward().
@@ -866,6 +1033,14 @@ int run_main(int argc, char** argv, const char* impl_name) {
     Sampler sampler(transformer.config.vocab_size, opts.temperature, opts.topp, opts.seed);
     Backend be(opts, transformer.config);
     if constexpr (has_device_forward<Backend>::value) be.attach(transformer);
+    if (opts.weights != WeightPlacement::Mmap) {
+        if constexpr (has_parallel<Backend>::value) {
+            place_weights(transformer, be, opts.weights, opts.pin);
+        } else {
+            die("--weights %s needs a backend with a thread pool (llama_thr or llama_simd)",
+                placement_name(opts.weights));
+        }
+    }
 
     std::vector<int> prompt_tokens = encode_prompt(tokenizer, opts.prompt);
     if (opts.bench) {
@@ -873,6 +1048,7 @@ int run_main(int argc, char** argv, const char* impl_name) {
     } else {
         generate(transformer, be, tokenizer, sampler, prompt_tokens, steps, opts.tokens);
     }
+    if (opts.numa_report) write_numa_report(opts.numa_report, opts, transformer, impl_name, be.threads());
     return 0;
 }
 

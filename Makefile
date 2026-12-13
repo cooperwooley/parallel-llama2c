@@ -11,11 +11,11 @@ all: seq thr simd
 
 # --- project binaries -------------------------------------------------------
 seq: $(BUILD)/llama_seq
-$(BUILD)/llama_seq: src/llama_seq.cpp src/common.h | $(BUILD)
+$(BUILD)/llama_seq: src/llama_seq.cpp src/common.h src/numa.h | $(BUILD)
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 thr: $(BUILD)/llama_thr
-$(BUILD)/llama_thr: src/llama_thr.cpp src/pool_backend.h src/thread_pool.h src/affinity.h src/common.h | $(BUILD)
+$(BUILD)/llama_thr: src/llama_thr.cpp src/pool_backend.h src/thread_pool.h src/affinity.h src/common.h src/numa.h | $(BUILD)
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 # -ffp-contract=off: GCC defaults to contracting a*b+c into FMAs once -mfma is
@@ -23,7 +23,7 @@ $(BUILD)/llama_thr: src/llama_thr.cpp src/pool_backend.h src/thread_pool.h src/a
 # attention, ...), so the only difference from seq would no longer be the
 # explicit matmul intrinsics. With contraction off, FMAs come only from them.
 simd: $(BUILD)/llama_simd
-$(BUILD)/llama_simd: src/llama_simd.cpp src/pool_backend.h src/thread_pool.h src/affinity.h src/common.h | $(BUILD)
+$(BUILD)/llama_simd: src/llama_simd.cpp src/pool_backend.h src/thread_pool.h src/affinity.h src/common.h src/numa.h | $(BUILD)
 	$(CXX) $(CXXFLAGS) -mavx2 -mfma -ffp-contract=off -o $@ $<
 
 # --- GPU (optional, not part of `all`) ---------------------------------------
@@ -42,7 +42,7 @@ NVCCFLAGS ?= -O3 -std=c++17 -ccbin $(CXX) -Xcompiler -Wall,-Wextra
 cuda: $(BUILD)/llama_cuda
 $(BUILD)/llama_cuda: $(BUILD)/llama_cuda.o $(BUILD)/cuda_kernels.o
 	$(NVCC) -ccbin $(CXX) -o $@ $^
-$(BUILD)/llama_cuda.o: src/llama_cuda.cpp src/cuda_kernels.h src/common.h | $(BUILD)
+$(BUILD)/llama_cuda.o: src/llama_cuda.cpp src/cuda_kernels.h src/common.h src/numa.h | $(BUILD)
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 $(BUILD)/cuda_kernels.o: src/cuda_kernels.cu src/cuda_kernels.h | $(BUILD)
 	$(if $(strip $(CUDA_ARCH)),,$(error nvcc not found or it supports none of sm_70/80/86/90; set CUDA_HOME or CUDA_ARCH))
@@ -69,9 +69,9 @@ test: seq ref thr simd
 test-cuda: seq cuda
 	tests/test_cuda.sh
 
-# ThreadSanitizer run of the thread pool: both sync modes, plus a --bench run
-# that opens many fork-join regions. Any report aborts (halt_on_error) with
-# exit code 66, which fails the target. TSAN maps shadow memory at fixed
+# ThreadSanitizer run of the thread pool: both sync modes, a --bench run
+# that opens many fork-join regions, and the first-touch weight copy. Any
+# report aborts (halt_on_error) with exit code 66, which fails the target. TSAN maps shadow memory at fixed
 # addresses; if it dies at start-up with a memory-mapping error (some WSL2 /
 # high-entropy-ASLR kernels), run it under `setarch $(uname -m) -R` instead
 # (set TSAN_RUN="setarch $(uname -m) -R"). Not needed on the dev WSL2 box.
@@ -82,8 +82,9 @@ tsan: $(BUILD)/llama_thr_tsan
 	$(TSAN_ENV) $(TSAN_RUN) $< $(TSAN_ARGS) -n 48 --tokens --threads 4 --sync spin > /dev/null
 	$(TSAN_ENV) $(TSAN_RUN) $< $(TSAN_ARGS) -n 48 --tokens --threads 4 --sync cv > /dev/null
 	$(TSAN_ENV) $(TSAN_RUN) $< $(TSAN_ARGS) -n 16 --bench --runs 1 --warmup 0 --threads 3 > /dev/null
+	$(TSAN_ENV) $(TSAN_RUN) $< $(TSAN_ARGS) -n 16 --tokens --threads 4 --pin --weights first-touch > /dev/null
 	@echo "tsan: clean"
-$(BUILD)/llama_thr_tsan: src/llama_thr.cpp src/pool_backend.h src/thread_pool.h src/affinity.h src/common.h | $(BUILD)
+$(BUILD)/llama_thr_tsan: src/llama_thr.cpp src/pool_backend.h src/thread_pool.h src/affinity.h src/common.h src/numa.h | $(BUILD)
 	$(CXX) -O1 -g -fsanitize=thread -std=c++17 -Wall -Wextra -pthread -o $@ $<
 
 $(BUILD):

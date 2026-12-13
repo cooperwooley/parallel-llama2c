@@ -30,6 +30,13 @@ struct PoolBackend {
 
     int threads() const { return pool_.size(); }
 
+    // Runs f(tid) once on every worker. These are the same pinned threads that
+    // compute the matmul rows, which is what makes first-touch placement local.
+    template <class F>
+    void parallel(F&& f) {
+        pool_.run(f);
+    }
+
     void matmul(float* xout, const float* x, const float* w, int n, int d) {
         pool_.run([=](int tid) {
             int begin, end;

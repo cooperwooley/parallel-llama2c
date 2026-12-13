@@ -122,6 +122,17 @@ for model in stories15M stories42M stories110M; do
         check_tokens "$model: thr --threads 4 --pin matches seq tokens" \
             cat "$(ref_tokens "$model" "$steps")" -- "$THR" "${args[@]}" --tokens --threads 4 --pin
     fi
+
+    # Placed weights are a byte-for-byte copy, so tokens must not change.
+    if [[ $model == stories110M ]]; then
+        check_tokens "$model: thr --threads 4 --pin --weights first-touch matches seq tokens" \
+            cat "$(ref_tokens "$model" "$steps")" -- "$THR" "${args[@]}" --tokens --threads 4 --pin --weights first-touch
+    else
+        check_tokens "$model: thr --threads 3 --pin --weights first-touch matches seq tokens" \
+            cat "$(ref_tokens "$model" "$steps")" -- "$THR" "${args[@]}" --tokens --threads 3 --pin --weights first-touch
+        check_tokens "$model: thr --threads 4 --weights interleave matches seq tokens" \
+            cat "$(ref_tokens "$model" "$steps")" -- "$THR" "${args[@]}" --tokens --threads 4 --weights interleave
+    fi
 done
 
 # simd must reproduce seq's tokens exactly (strict), and its output must not
@@ -139,6 +150,41 @@ for model in stories15M stories42M stories110M; do
     check_tokens_prefix "$model: simd tokens identical for --threads 1 and 12" \
         "$SIMD" "${args[@]}" --tokens --threads 1 -- "$SIMD" "${args[@]}" --tokens --threads 12
 done
+
+# Weight placement for simd, and its rejection by backends without a thread pool.
+if [[ -f $MODELS/stories15M.bin ]]; then
+    args=("$MODELS/stories15M.bin" -z "$TOKENIZER" -t 0 -n "$STEPS_SMALL" -i "$PROMPT")
+    check_tokens_prefix "stories15M: simd --threads 3 --weights first-touch matches simd mmap" \
+        "$SIMD" "${args[@]}" --tokens --threads 3 -- "$SIMD" "${args[@]}" --tokens --threads 3 --weights first-touch
+    if "$SEQ" "${args[@]}" --tokens --weights first-touch > /dev/null 2>&1; then
+        fail "seq rejects --weights first-touch"
+    else
+        pass "seq rejects --weights first-touch"
+    fi
+fi
+
+# --numa-report: one row per node, 6 non-empty fields, page counts add up to the
+# weight region, and some pages have a known node (a failed move_pages would
+# report every page as node -1). Both regions (file mapping, anonymous copy) are
+# page aligned and file_size bytes long. 5 threads: uneven row blocks.
+if [[ -f $MODELS/stories15M.bin ]]; then
+    pages=$(( ($(stat -c %s "$MODELS/stories15M.bin") + 4095) / 4096 ))
+    for placement in mmap interleave first-touch; do
+        label="thr --weights $placement --numa-report rows"
+        rm -f "$TMP/numa.csv"
+        "$THR" "$MODELS/stories15M.bin" -z "$TOKENIZER" -t 0 -n 4 -i "$PROMPT" --bench --runs 1 --warmup 0 \
+            --threads 5 --weights "$placement" --numa-report "$TMP/numa.csv" > /dev/null 2> /dev/null
+        if [[ -s $TMP/numa.csv ]] \
+            && awk -F, -v p="$placement" -v pages="$pages" '
+                NF != 6 || $1 != p || $2 != "thr" || $3 != "stories15M" || $4 != 5 || $5 !~ /^-?[0-9]+$/ || $6 !~ /^[0-9]+$/ { bad = 1 }
+                { sum += $6; if ($5 >= 0) known += $6 }
+                END { exit bad || sum != pages || known == 0 }' "$TMP/numa.csv"; then
+            pass "$label"
+        else
+            fail "$label" "expected $pages pages, got: $(tr '\n' '|' < "$TMP/numa.csv")"
+        fi
+    done
+fi
 
 # --bench output format
 bench_model=$MODELS/stories15M.bin

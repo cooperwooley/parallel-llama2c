@@ -36,20 +36,6 @@
 
 namespace llama {
 
-// Static partition of [0, n) into `parts` contiguous blocks; block `idx` is
-// [begin, end). Block sizes differ by at most one.
-//
-// Granularity is deliberately single rows/heads, not cache-line multiples:
-// every output element is written exactly once, after an n-element dot
-// product, so two threads sharing a cache line at a block boundary costs one
-// extra line transfer per boundary, which is negligible. Rounding blocks up to
-// 16 floats (64 bytes) would instead leave some threads with up to 33% more
-// work on the small dim=288 matrices and hurt load balance far more.
-inline void split_range(int n, int parts, int idx, int& begin, int& end) {
-    begin = static_cast<int>(static_cast<long long>(n) * idx / parts);
-    end = static_cast<int>(static_cast<long long>(n) * (idx + 1) / parts);
-}
-
 class ThreadPool {
 public:
     ThreadPool(int threads, bool pin, SyncMode mode)
