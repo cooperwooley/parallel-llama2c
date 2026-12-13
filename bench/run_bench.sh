@@ -10,11 +10,11 @@
 #   --steps N        tokens generated per run (default 256)
 #   --prompt STR     prompt (default "Once upon a time")
 #   --pin | --no-pin pin worker threads to cores (default --pin)
-#   --skip-stream | --skip-profile | --skip-sync
+#   --skip-stream | --skip-e1 | --skip-profile | --skip-sync | --skip-numa
 # Environment: STREAM_N  doubles per stream array (default: stream's own default).
 #
-# Writes sysinfo.txt, stream.csv, e1_scaling.csv, profile.csv, sync.csv to <outdir>,
-# overwriting any previous copies. Progress goes to stderr.
+# Writes sysinfo.txt, stream.csv, e1_scaling.csv, profile.csv, sync.csv, numa.csv and
+# numa_pages.csv (weight pages per NUMA node) to <outdir>, overwriting any previous copies. Progress goes to stderr.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -29,8 +29,10 @@ STEPS=256
 PROMPT="Once upon a time"
 PIN=1
 SKIP_STREAM=0
+SKIP_E1=0
 SKIP_PROFILE=0
 SKIP_SYNC=0
+SKIP_NUMA=0
 TOKENIZER="models/tokenizer.bin"
 STREAM_N="${STREAM_N:-}"
 
@@ -61,8 +63,10 @@ while [ $# -gt 0 ]; do
         --pin)          PIN=1; shift ;;
         --no-pin)       PIN=0; shift ;;
         --skip-stream)  SKIP_STREAM=1; shift ;;
+        --skip-e1)      SKIP_E1=1; shift ;;
         --skip-profile) SKIP_PROFILE=1; shift ;;
         --skip-sync)    SKIP_SYNC=1; shift ;;
+        --skip-numa)    SKIP_NUMA=1; shift ;;
         -h|--help)      usage; exit 0 ;;
         *)              usage; die "unknown option: $1" ;;
     esac
@@ -221,7 +225,7 @@ write_sysinfo() {
         echo "impls run: $RUN_IMPLS"
         echo "models: $MODELS"
         echo "runs=$RUNS warmup=$WARMUP steps=$STEPS pin=$PIN prompt=\"$PROMPT\" stream_n=${STREAM_N:-default}"
-        echo "skip: stream=$SKIP_STREAM profile=$SKIP_PROFILE sync=$SKIP_SYNC"
+        echo "skip: stream=$SKIP_STREAM e1=$SKIP_E1 profile=$SKIP_PROFILE sync=$SKIP_SYNC numa=$SKIP_NUMA"
         echo "options: $ORIG_ARGS"
     } >"$f"
 }
@@ -247,21 +251,23 @@ fi
 # ---------------------------------------------------------------------------
 # 3. e1_scaling.csv
 
-F="$OUTDIR/e1_scaling.csv"
-new_csv "$F" "impl,model,threads,run,tok_per_s"
-for m in $MODELS; do
-    if has_impl seq; then
-        exec_llama "$F" 5 "" seq "$m" --threads 1 --runs "$RUNS" --warmup "$WARMUP"
-    fi
-    for impl in thr simd; do
-        has_impl "$impl" || continue
-        for t in $THREADS; do
-            exec_llama "$F" 5 "" "$impl" "$m" --threads "$t" "${PIN_FLAG[@]}" \
-                --sync spin --runs "$RUNS" --warmup "$WARMUP"
+if [ "$SKIP_E1" -eq 0 ]; then
+    F="$OUTDIR/e1_scaling.csv"
+    new_csv "$F" "impl,model,threads,run,tok_per_s"
+    for m in $MODELS; do
+        if has_impl seq; then
+            exec_llama "$F" 5 "" seq "$m" --threads 1 --runs "$RUNS" --warmup "$WARMUP"
+        fi
+        for impl in thr simd; do
+            has_impl "$impl" || continue
+            for t in $THREADS; do
+                exec_llama "$F" 5 "" "$impl" "$m" --threads "$t" "${PIN_FLAG[@]}" \
+                    --sync spin --runs "$RUNS" --warmup "$WARMUP"
+            done
         done
     done
-done
-SUMMARY+=("e1_scaling.csv: $(rows "$F") rows")
+    SUMMARY+=("e1_scaling.csv: $(rows "$F") rows")
+fi
 
 # ---------------------------------------------------------------------------
 # 4. profile.csv (separate runs so the timers do not perturb e1)
@@ -296,6 +302,34 @@ if [ "$SKIP_SYNC" -eq 0 ] && has_impl thr; then
         done
     done
     SUMMARY+=("sync.csv: $(rows "$F") rows")
+fi
+
+# ---------------------------------------------------------------------------
+# 6. numa.csv (weight placement: page-cache mmap vs interleaved vs first-touch copy)
+#
+# The mmap variant runs first for each model, so if the file is not yet in the
+# page cache, the first mmap run's pinned threads fault it in; numa_pages.csv
+# records which node(s) the weights actually ended up on.
+
+if [ "$SKIP_NUMA" -eq 0 ]; then
+    F="$OUTDIR/numa.csv"
+    PAGES="$OUTDIR/numa_pages.csv"
+    new_csv "$F" "placement,impl,model,threads,run,tok_per_s"
+    new_csv "$PAGES" "placement,impl,model,threads,node,pages"
+    for m in $MODELS; do
+        for impl in thr simd; do
+            has_impl "$impl" || continue
+            for placement in mmap interleave first-touch; do
+                for t in $THREADS; do
+                    exec_llama "$F" 5 "$placement," "$impl" "$m" --threads "$t" "${PIN_FLAG[@]}" \
+                        --sync spin --weights "$placement" --runs "$RUNS" --warmup "$WARMUP" \
+                        --numa-report "$PAGES"
+                done
+            done
+        done
+    done
+    SUMMARY+=("numa.csv: $(rows "$F") rows")
+    SUMMARY+=("numa_pages.csv: $(rows "$PAGES") rows")
 fi
 
 # ---------------------------------------------------------------------------

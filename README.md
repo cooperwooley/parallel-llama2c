@@ -36,7 +36,11 @@ build/llama_thr models/stories42M.bin -t 0 -i "Once upon a time" --threads 8 --b
 
 Options beyond upstream's (`-t -p -s -n -i -z`): `--threads N`, `--pin` (one thread per
 physical core, SMT siblings last), `--sync spin|cv`, `--bench [--runs 5 --warmup 1]`
-(CSV `impl,model,threads,run,tok_per_s`, decode time only), `--profile`, `--tokens`.
+(CSV `impl,model,threads,run,tok_per_s`, decode time only), `--profile`, `--tokens`,
+`--weights mmap|interleave|first-touch` (where the weights live: the memory-mapped file, or a
+copy whose pages are interleaved over the NUMA nodes or first-touched by the thread that
+computes those rows; `llama_thr`/`llama_simd` only), and `--numa-report FILE` (append the
+NUMA node of every weight page to a CSV).
 
 ## Experiments on the Mill
 
@@ -46,18 +50,29 @@ On a login node (compute nodes may not have internet access):
 git clone https://github.com/cooperwooley/parallel-llama2c.git
 cd parallel-llama2c
 scripts/download_models.sh
-sinfo -s                                   # pick a CPU partition
-PARTITION=<cpu-partition> bench/submit_all.sh
-squeue -u $USER                            # job writes results/mill/
+sinfo -s                                   # partitions your account may use
+PARTITION=requeue MODULES="gcc/12.2.0" \
+  SBATCH_ARGS="--exclude=<gpu nodes>" bench/submit_all.sh
+squeue -u $USER                            # jobs write results/mill/
 ```
 
 `bench/slurm/cpu_scaling.sbatch` takes an exclusive node, builds there, records the
 hardware (`results/mill/sysinfo.txt`), and runs STREAM, the strong-scaling sweep
 (`e1_scaling.csv`), profiling (`profile.csv`), and the spin-vs-cv ablation (`sync.csv`).
-Set `MODULES="gcc/<version>"` if the default compiler is older than GCC 8.
-Locally, `bench/run_bench.sh results/local` runs the same sweep.
+`bench/slurm/numa.sbatch` (E6) compares the three `--weights` placements at 8–64 threads and
+writes `results/mill/numa/` (`numa.csv`, `numa_pages.csv`, and its own STREAM run).
+`SBATCH_ARGS` passes extra options to both, e.g. `--exclude` to keep them off GPU nodes, or
+`--nodelist` to reuse a node. Set `MODULES="gcc/<version>"` if the default compiler is older
+than GCC 8. Locally, `bench/run_bench.sh results/local` runs the same sweeps.
 
-Figures and report tables: `.venv/bin/python scripts/plot.py --results results/mill --out figures --tex report/generated/mill --prefix Mill`.
+Figures and report numbers:
+
+```sh
+.venv/bin/python scripts/plot.py --results results/mill --out figures/mill \
+  --tex report/generated/mill --prefix Mill --clock-ghz 2.5 \
+  --l3-note "16 MB per 4-core CCX, 256 MB total" --l3-per-group-mb 16 --cores-per-l3 4
+cd report && latexmk -pdf main.tex
+```
 
 ## GPU (optional)
 
@@ -74,8 +89,8 @@ build/llama_cuda models/stories42M.bin -t 0 -i "Once upon a time" --bench
 Summation order on the GPU differs from the CPU's, so token-for-token agreement with
 `llama_seq` is checked but not guaranteed; `--threads` and `--profile` do not apply.
 On the Mill, add the GPU job to the submission with
-`GPU_PARTITION=<gpu-partition> bench/submit_all.sh` (`bench/slurm/gpu.sbatch`; set
-`GPU_MODULES="cuda/<version>"` if the default `cuda` module name is wrong). It writes
+`GPU_PARTITION=requeue GPU_SBATCH_ARGS="--gres=gpu:V100-SXM2-32GB:1" GPU_MODULES="gcc/12.2.0 cuda-toolkit/12.9" bench/submit_all.sh`
+(`bench/slurm/gpu.sbatch`; `sinfo -o "%N %G"` lists the GPU types). It writes
 `results/mill/e5_cuda.csv` and `gpu_sysinfo.txt`, which `scripts/plot.py` picks up for the E5 figure.
 
 ## Credit
