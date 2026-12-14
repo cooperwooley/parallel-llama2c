@@ -1,5 +1,5 @@
 % produced by scripts/plot.py
-% tabular bodies (booktabs): \DeskPlatformTable, \DeskCeilingTable, \DeskAmdahlTable
+% tabular bodies (booktabs): \DeskPlatformTable, \DeskCeilingTable, \DeskAmdahlTable, \DeskNumaTable
 
 \newcommand{\DeskPlatformTable}{%
 \begin{tabular}{@{}ll@{}}
@@ -8,6 +8,7 @@ Item & Value \\
 \midrule
 CPU & AMD Ryzen 7 5800X3D 8-Core Processor \\
 Sockets $\times$ cores $\times$ threads & 1 $\times$ 6 $\times$ 2 \\
+NUMA nodes & 1 \\
 L3 cache & 96 MiB (1 instance) \\
 Memory & 15~GB \\
 STREAM read (max) & 54.0~GB/s (6~thr.) \\
@@ -38,6 +39,19 @@ Model & matmul & attn. & serial $f_\mathrm{meas}$ & $f_\mathrm{fit}^{\le c}$ & $
 15M & 97.5\% & 2.1\% & 0.48\% & 3.92\% & 3.88\% & 208 \\
 42M & 97.7\% & 2.0\% & 0.32\% & 2.94\% & 2.87\% & 308 \\
 110M & 98.0\% & 1.8\% & 0.24\% & 2.78\% & 3.70\% & 408 \\
+\bottomrule
+\end{tabular}
+}
+
+\newcommand{\DeskNumaTable}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Model & mmap & interleave & first-touch & first-touch/mmap & ceiling \\
+ & \multicolumn{3}{c}{(tok/s, simd, $p=12$)} & & (tok/s) \\
+\midrule
+15M & 3310 & 3284 & 3261 & 0.99$\times$ & 768 \\
+42M & 278 & 358 & 364 & 1.31$\times$ & 281 \\
+110M & 54.3 & 44.7 & 91.4 & 1.68$\times$ & 107 \\
 \bottomrule
 \end{tabular}
 }

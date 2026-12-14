@@ -9,6 +9,10 @@ Usage:
   scripts/plot.py --results results/local --out figures/local \
                   --tex report/generated/local --prefix Desk --clock-ghz 4.5
 
+Optional inputs: <results>/numa/{numa,numa_pages,stream}.csv enable the E6
+(NUMA weight placement) figure, macros and table; --l3-per-group-mb with
+--cores-per-l3 enable the L3-capacity macros; --l3-note overrides the L3 text.
+
 Cost model (used for every bandwidth / FLOP number below)
 ---------------------------------------------------------
 Per decoded token the matmul parameters touched are
@@ -56,6 +60,14 @@ GRAY = "#8c8c8c"
 GRID = "#e6e6e6"
 BLUE, ORANGE = "#257de0", "#f47230"
 IMPL_LS = {"thr": "-", "simd": "--"}
+# E6 weight-placement policies, in fixed categorical order
+PLACEMENTS = {
+    "mmap": dict(word="Mmap", label="mmap", color="#c0392b", marker="o"),
+    "interleave": dict(word="Interleave", label="interleave", color="#e0a100",
+                       marker="s"),
+    "first-touch": dict(word="FirstTouch", label="first-touch",
+                        color="#3b4cc0", marker="^"),
+}
 W1, W2, H, H2 = 3.5, 7.16, 2.4, 2.0
 DPI = 300
 
@@ -91,6 +103,29 @@ def read_csv(path):
     return rows
 
 
+def load_stream(path):
+    """STREAM csv -> kernel -> p -> (best, median) GB/s."""
+    out = defaultdict(dict)
+    for r in read_csv(path) or []:
+        out[r["kernel"]][int(r["threads"])] = (
+            float(r["best_gbs"]), float(r["median_gbs"]))
+    return out
+
+
+def fmt_l3(raw):
+    """lscpu L3 text -> readable.  New lscpu prints '96 MiB (1 instance)';
+    old lscpu prints a bare per-instance size such as '16384K'."""
+    m = re.fullmatch(r"(\d+)\s*([KMG])i?B?", raw.strip(), re.I)
+    if not m:
+        return raw
+    n, unit = int(m.group(1)), m.group(2).upper()
+    if unit == "K" and n % 1024 == 0:
+        n, unit = n // 1024, "M"
+    if unit == "M" and n % 1024 == 0:
+        n, unit = n // 1024, "G"
+    return f"{n} {unit}iB (per instance)"
+
+
 def parse_sysinfo(path):
     info = dict(lscpu={}, sections={})
     if not path.exists():
@@ -115,7 +150,7 @@ def parse_sysinfo(path):
 
 
 class Data:
-    def __init__(self, rdir, clock_ghz=None):
+    def __init__(self, rdir, clock_ghz=None, l3_note=None):
         self.e1 = defaultdict(lambda: defaultdict(list))  # (impl,model)->p->[tok/s]
         rows = read_csv(rdir / "e1_scaling.csv")
         # optional GPU run (bench/slurm/gpu.sbatch): same columns, impl = cuda
@@ -124,10 +159,7 @@ class Data:
         for r in rows or []:
             self.e1[(r["impl"], r["model"])][int(r["threads"])].append(
                 float(r["tok_per_s"]))
-        self.stream = defaultdict(dict)  # kernel -> p -> (best, median)
-        for r in read_csv(rdir / "stream.csv") or []:
-            self.stream[r["kernel"]][int(r["threads"])] = (
-                float(r["best_gbs"]), float(r["median_gbs"]))
+        self.stream = load_stream(rdir / "stream.csv")  # kernel -> p -> (best, med)
         self.profile = {}  # (impl,model,p) -> dict
         for r in read_csv(rdir / "profile.csv") or []:
             self.profile[(r["impl"], r["model"], int(r["threads"]))] = dict(
@@ -140,6 +172,7 @@ class Data:
                 self.sync[(r["sync"], r["model"])][int(r["threads"])].append(
                     float(r["tok_per_s"]))
         self.sys = parse_sysinfo(rdir / "sysinfo.txt")
+        self._load_numa(rdir / "numa")
 
         lc = self.sys["lscpu"]
 
@@ -156,7 +189,9 @@ class Data:
             self.cores = max(all_p) if all_p else 1
             warn(f"physical core count unknown; assuming {self.cores}")
         self.cpu_name = lc.get("Model name", "n/a")
-        self.l3 = lc.get("L3 cache", "n/a")
+        self.numa_nodes = max(1, toint("NUMA node(s)", 1))
+        self.cores_per_node = max(1, self.cores // self.numa_nodes)
+        self.l3 = l3_note or fmt_l3(lc.get("L3 cache", "n/a"))
         m = re.match(r"([\d.]+)", lc.get("CPU max MHz", ""))
         if clock_ghz is not None:
             self.clock_src, self.ghz = "cli", clock_ghz
@@ -178,6 +213,79 @@ class Data:
                 self.compiler = (f"{tool.group()} {ver[-1]}" if ver and tool
                                  else line)
                 break
+
+    # ---- E6 (NUMA weight placement) ----
+    def _load_numa(self, nd):
+        self.numa = defaultdict(lambda: defaultdict(list))  # key->p->[tok/s]
+        self.pages = defaultdict(lambda: defaultdict(int))  # key+(p,)->node->pages
+        self.numa_stream = self.stream
+        if not (nd / "numa.csv").exists():
+            return
+        for r in read_csv(nd / "numa.csv") or []:
+            self.numa[(r["placement"], r["impl"], r["model"])][
+                int(r["threads"])].append(float(r["tok_per_s"]))
+        if (nd / "numa_pages.csv").exists():
+            for r in read_csv(nd / "numa_pages.csv") or []:
+                self.pages[(r["placement"], r["impl"], r["model"],
+                            int(r["threads"]))][int(r["node"])] += int(r["pages"])
+        if (nd / "stream.csv").exists():
+            self.numa_stream = load_stream(nd / "stream.csv")
+
+    def numa_models(self):
+        return [m for m in MODELS if any(k[2] == m for k in self.numa)]
+
+    def numa_threads(self):
+        return sorted({p for d in self.numa.values() for p in d})
+
+    def numa_ps(self, placement, impl, model):
+        return sorted(self.numa.get((placement, impl, model), {}))
+
+    def numa_med(self, placement, impl, model, p):
+        v = self.numa.get((placement, impl, model), {}).get(p)
+        return float(np.median(v)) if v else None
+
+    def numa_best(self, placement, impl, model):
+        ps = self.numa_ps(placement, impl, model)
+        if not ps:
+            return None, None
+        p = max(ps, key=lambda q: self.numa_med(placement, impl, model, q))
+        return p, self.numa_med(placement, impl, model, p)
+
+    def numa_ceiling(self, model, p):
+        """E6 ceiling: STREAM read (E6 job, else top-level) at p / bytes per token."""
+        bw = self.bw_at(p, "read", self.numa_stream)
+        return None if bw is None else float(bw) * 1e9 / COSTS[model]["bytes"]
+
+    def page_share(self, placement, model):
+        """(impl, p, {node: pages}) at the largest thread count, simd preferred;
+        node -1 (unknown) is dropped.  None when no page data."""
+        for impl in ("simd", "thr"):
+            ps = [k[3] for k in self.pages
+                  if k[:3] == (placement, impl, model)]
+            if ps:
+                p = max(ps)
+                nodes = {n: c for n, c in self.pages[(placement, impl, model, p)].items()
+                         if n >= 0 and c > 0}
+                return impl, p, nodes
+        return None
+
+    def one_node_read(self):
+        """(p, GB/s): STREAM read at the largest measured thread count that fits
+        in NUMA node 0; None on single-node platforms."""
+        c = self.bw_curve("read")
+        if self.numa_nodes <= 1 or c is None:
+            return None
+        fit = [i for i, p in enumerate(c[0]) if p <= self.cores_per_node]
+        return None if not fit else (int(c[0][fit[-1]]), float(c[1][fit[-1]]))
+
+    def l3_fit_threads(self, model, per_group_mb, cores_per_l3):
+        """Smallest measured p whose aggregate L3 (compact pinning) holds the
+        per-token bytes, or None."""
+        need = COSTS[model]["bytes"] / 1e6
+        for p in self.thread_list():
+            if per_group_mb * math.ceil(p / cores_per_l3) >= need:
+                return p
+        return None
 
     # ---- E1 helpers ----
     def impls(self):
@@ -216,15 +324,15 @@ class Data:
         return t / s if s and t else None
 
     # ---- STREAM ----
-    def bw_curve(self, kernel="read"):
-        d = self.stream.get(kernel)
+    def bw_curve(self, kernel="read", stream=None):
+        d = (self.stream if stream is None else stream).get(kernel)
         if not d:
             return None
         ps = sorted(d)
         return np.array(ps), np.array([d[p][0] for p in ps])
 
-    def bw_at(self, p, kernel="read"):
-        c = self.bw_curve(kernel)
+    def bw_at(self, p, kernel="read", stream=None):
+        c = self.bw_curve(kernel, stream)
         if c is None:
             return None
         ps, bw = c
@@ -401,6 +509,12 @@ def model_legend(ax, models, extra=(), loc="upper left", **kw):
     ax.legend(handles=h + list(extra), loc=loc, **kw)
 
 
+def fig_legend(fig, handles):
+    """Single-row legend above the panels, outside the data areas."""
+    fig.legend(handles=handles, loc="outside upper center", ncols=len(handles),
+               frameon=False, columnspacing=1.6, handletextpad=0.6)
+
+
 # --------------------------------------------------------------------------
 # Figures
 # --------------------------------------------------------------------------
@@ -436,7 +550,7 @@ def fig_speedup(D, out):
     model_legend(ax, models, [Line2D([], [], color=GRAY, ls="--", lw=0.8,
                                      label="ideal"),
                               Line2D([], [], color=TXT, ls=":", lw=0.9,
-                                     label="Amdahl fit")])
+                                     label="Amdahl fit (all $p$)")])
     save(fig, out, "speedup")
 
     fig, ax = new_fig()
@@ -473,8 +587,14 @@ def fig_bandwidth(D, out):
     axs = np.atleast_1d(axs)
     pending = []
     allv = []
+    one = D.one_node_read()
     for ax, impl, tag in zip(axs, impls, "ab"):
         items, models = [], []
+        if one:
+            ax.plot([min(th) / 1.08, max(th) * 1.08], [one[1]] * 2, ls=":",
+                    lw=1.0, color=GRAY)
+            items.append((max(th), one[1], "STREAM read, 1 NUMA node", GRAY))
+            allv.append(one[1])
         for kern, ls, lab in (("read", "-", "STREAM read"),
                               ("triad", "--", "STREAM triad")):
             c = D.bw_curve(kern)
@@ -620,15 +740,48 @@ def fig_model(D, out):
         if ax is axs[0]:
             ax.set_ylabel("Throughput (tok/s)")
         direct_labels(ax, items)
-        if ax is axs[-1]:
-            col = MODELS[m]["color"]
-            ax.legend(handles=[
-                Line2D([], [], color=col, ls="-", lw=1.2, label="thr"),
-                Line2D([], [], color=col, ls="--", lw=1.2, label="simd"),
-                Line2D([], [], color=GRAY, ls="-", lw=0.8, label="model (thr)"),
-                Line2D([], [], color=GRAY, ls="--", lw=0.8,
-                       label="model (simd)")], loc="lower right")
+    fig_legend(fig, [
+        Line2D([], [], color=TXT, ls="-", lw=1.2, label="thr"),
+        Line2D([], [], color=TXT, ls="--", lw=1.2, label="simd"),
+        Line2D([], [], color=GRAY, ls="-", lw=0.8, label="model (thr)"),
+        Line2D([], [], color=GRAY, ls="--", lw=0.8, label="model (simd)")])
     save(fig, out, "model")
+
+
+def fig_numa(D, out):
+    models = D.numa_models()
+    if not models:
+        return
+    th = D.numa_threads()
+    smt = max(th) > D.cores
+    fig, axs = new_fig(W2, len(models))
+    axs = np.atleast_1d(axs)
+    for ax, m, tag in zip(axs, models, "abc"):
+        for pl, c in PLACEMENTS.items():
+            for impl in ("thr", "simd"):
+                ps = D.numa_ps(pl, impl, m)
+                if not ps:
+                    continue
+                ax.plot(ps, [D.numa_med(pl, impl, m, p) for p in ps],
+                        ls=IMPL_LS[impl], color=c["color"], marker=c["marker"],
+                        lw=1.1, ms=3.8, mec="white", mew=0.4, clip_on=False)
+        ceil = [D.numa_ceiling(m, p) for p in th]
+        if all(v is not None for v in ceil):
+            ref_line(ax, th, ceil, ls="-")
+            direct_labels(ax, [(th[-1], ceil[-1], "ceiling", TXT)])
+        thread_axis(ax, th, D.cores, smt)
+        ax.set_title(f"({tag}) {MODELS[m]['short']}", fontsize=8, loc="left",
+                     pad=8)
+        ax.set_ylim(bottom=0)
+        if ax is axs[0]:
+            ax.set_ylabel("Throughput (tok/s)")
+    fig_legend(fig, [
+        Line2D([], [], color=c["color"], marker=c["marker"], lw=1.1, ms=3.8,
+               mec="white", mew=0.4, label=c["label"])
+        for c in PLACEMENTS.values()] + [
+        Line2D([], [], color=TXT, ls="-", lw=1.1, label="thr"),
+        Line2D([], [], color=TXT, ls="--", lw=1.1, label="simd")])
+    save(fig, out, "numa")
 
 
 def fig_sync(D, out):
@@ -893,6 +1046,14 @@ def build_numbers(D):
     A("SmtWays", str(D.smt), "hardware threads per core")
     A("CPUName", tex_escape(D.cpu_name), "CPU model name")
     A("LThree", tex_escape(D.l3), "L3 cache size")
+    A("NumaNodes", str(D.numa_nodes), "NUMA nodes (lscpu)")
+    A("CoresPerNode", str(D.cores_per_node), "physical cores per NUMA node")
+    one = D.one_node_read()
+    A("StreamReadOneNode", fmt(one[1] if one else None),
+      "STREAM read best, GB/s, at the largest measured thread count that fits "
+      "in one NUMA node ('--' on single-node platforms)")
+    A("StreamReadOneNodeThreads", str(one[0]) if one else "--",
+      "thread count used for StreamReadOneNode")
     A("MemGB", tex_escape(D.mem_gb or "n/a"), "installed memory, GB (free -g)")
     A("Compiler", tex_escape(D.compiler), "compiler and version")
     A("ClockGHz", fmt(D.ghz, 2), "clock used for the compute roof, GHz")
@@ -902,6 +1063,19 @@ def build_numbers(D):
     A("AvxPeakGflops", fmt(D.cores * D.ghz * 32, 0), "AVX2 FMA peak, GFLOP/s")
     A("ScalarPeakGflops", fmt(D.cores * D.ghz * 2, 0),
       "scalar ceiling, GFLOP/s")
+    if D.l3_group:
+        mb, cpl = D.l3_group
+        A("LThreePerGroupMB", fmt(mb, 0), "L3 MB per sharing group (--l3-per-group-mb)")
+        A("CoresPerLThree", str(cpl), "cores per L3 group (--cores-per-l3)")
+        # same bytes-per-token as the DRAM ceiling: weights + average KV reads
+        PM("LThreeFitThreads",
+           lambda m: str(D.l3_fit_threads(m, mb, cpl) or "never"),
+           "smallest measured thread count p with L3_group x ceil(p/cores per "
+           "L3) >= bytes per token (weights + average KV-cache reads, as in "
+           "the DRAM ceiling), 'never' if none")
+        A("LThreeTotalMB", fmt(mb * math.ceil(max(D.thread_list(), default=1) / cpl), 0),
+          "aggregate L3, MB, of the groups used at the largest thread count "
+          "(compact pinning)")
     cv, where = D.max_cv()
     A("MaxCV", pct(cv, 1), "largest run-to-run coefficient of variation in E1")
     sr = D.sync_ratio().get("stories15M")
@@ -939,7 +1113,134 @@ def build_numbers(D):
     A("ThrToksAtSyncMaxFifteen",
       fmt_tok(D.med("thr", "stories15M", pmax) if pmax else None),
       "E1 thr tok/s (15M) at SyncThreadsMax, for comparison with the sync sweep")
+    add_per_thread_numbers(D, mac)
+    add_model_error_numbers(D, mac)
+    if D.numa_models():
+        add_numa_numbers(D, mac)
     return mac
+
+
+def add_model_error_numbers(D, mac):
+    """How far the min(Amdahl, bandwidth) model is from E1, within one NUMA node and beyond."""
+    node = D.cores_per_node
+    for impl, word in (("thr", "Thr"), ("simd", "Simd")):
+        for m in D.models():
+            if not D.has(impl, m):
+                continue
+            c = MODELS[m]
+            ratios = {p: D.predict(impl, m, p) / D.med(impl, m, p)
+                      for p in D.ps(impl, m) if D.predict(impl, m, p) and D.med(impl, m, p)}
+            inside = [abs(r - 1) for p, r in ratios.items() if p <= node]
+            pmax = max(ratios) if ratios else None
+            mac.add(f"ModelErrNode{word}{c['word']}", pct(max(inside) if inside else None, 0),
+                    f"max |model/measured - 1| for p <= cores per NUMA node, {impl} ({c['short']})")
+            mac.add(f"ModelRatioMax{word}{c['word']}", fmt(ratios[pmax] if pmax else None),
+                    f"model / measured at the max thread count, {impl} ({c['short']})")
+
+
+# Thread counts spelled out for macro names (LaTeX names cannot contain digits).
+P_WORDS = {1: "One", 2: "Two", 3: "Three", 4: "Four", 6: "Six", 8: "Eight",
+           12: "Twelve", 16: "Sixteen", 24: "TwentyFour", 32: "ThirtyTwo",
+           48: "FortyEight", 64: "SixtyFour", 96: "NinetySix", 128: "OneTwentyEight"}
+
+
+def add_per_thread_numbers(D, mac):
+    """E1 values at every measured thread count, e.g. \\<P>ThrSpeedupAtEightOneTen."""
+    for impl, word in (("thr", "Thr"), ("simd", "Simd")):
+        for m in D.models():
+            if not D.has(impl, m):
+                continue
+            c = MODELS[m]
+            for p in D.ps(impl, m):
+                if p not in P_WORDS:
+                    continue
+                at = f"At{P_WORDS[p]}{c['word']}"
+                s = D.speedup(impl, m, p)
+                mac.add(f"{word}Toks{at}", fmt_tok(D.med(impl, m, p)),
+                        f"{impl} tok/s at {p} threads ({c['short']})")
+                mac.add(f"{word}Speedup{at}", fmt(s), f"{impl} speedup over seq at {p} threads ({c['short']})")
+                mac.add(f"{word}Eff{at}", pct(s / p if s else None, 0),
+                        f"{impl} speedup over seq / p at {p} threads ({c['short']})")
+                mac.add(f"{word}EffBW{at}", fmt(eff_bw(D, impl, m, p), 1),
+                        f"{impl} effective bandwidth at {p} threads, GB/s ({c['short']})")
+
+
+def add_numa_numbers(D, mac):
+    """E6 macros (only when <results>/numa/numa.csv exists)."""
+    A, PM = mac.add, mac.per_model
+    nm = D.numa_models()
+    pmax = max(D.numa_threads())
+
+    def ifm(fn):
+        return lambda m: fn(m) if m in nm else "--"
+
+    A("NumaThreadsMax", str(pmax), "largest thread count measured in E6")
+    # Control on single-node machines: how much do the placements differ for thr
+    # at the physical-core count (no SMT oversubscription)?
+    spreads = []
+    for m in nm:
+        v = [D.numa_med(pl, "thr", m, D.cores) for pl in PLACEMENTS]
+        if all(v):
+            spreads.append(max(v) / min(v) - 1)
+    A("NumaThrSpreadAtCores", pct(max(spreads) if spreads else None, 0),
+      "E6 thr: largest (max/min - 1) over placements at the physical-core count, over models")
+    for impl in ("thr", "simd"):
+        I = impl.capitalize()
+        for pl, c in PLACEMENTS.items():
+            W = c["word"]
+            PM(f"Numa{I}{W}Toks",
+               ifm(lambda m: fmt_tok(D.numa_med(pl, impl, m, pmax))),
+               f"E6 {impl} tok/s, {pl} placement, at NumaThreadsMax")
+            PM(f"NumaBest{I}{W}Toks",
+               ifm(lambda m: fmt_tok(D.numa_best(pl, impl, m)[1])),
+               f"E6 best {impl} tok/s over threads, {pl} placement")
+            PM(f"NumaBest{I}{W}Threads",
+               ifm(lambda m: fmt(D.numa_best(pl, impl, m)[0], 0)),
+               f"thread count of the best E6 {impl} run, {pl} placement")
+        for pl in ("first-touch", "interleave"):
+            W = PLACEMENTS[pl]["word"]
+            PM(f"Numa{I}{W}OverMmap",
+               ifm(lambda m: fmt(_ratio(D.numa_med(pl, impl, m, pmax),
+                                        D.numa_med("mmap", impl, m, pmax)), 2)),
+               f"E6 {impl} tok/s, {pl} / mmap, at NumaThreadsMax")
+
+    def ft_best(m):
+        return D.numa_best("first-touch", "simd", m)
+
+    PM("NumaCeilToks", ifm(lambda m: fmt_tok(D.numa_ceiling(m, pmax))),
+       "E6 ceiling (STREAM read at NumaThreadsMax / bytes per token), tok/s")
+    PM("NumaEffBWBestFirstTouchSimd", ifm(lambda m: fmt(
+        ft_best(m)[1] * COSTS[m]["bytes"] / 1e9 if ft_best(m)[1] else None)),
+       "effective GB/s of the best E6 first-touch simd run")
+    PM("NumaPctCeilBestFirstTouchSimd", ifm(lambda m: pct(
+        _ratio(ft_best(m)[1], D.numa_ceiling(m, ft_best(m)[0]))
+        if ft_best(m)[0] else None, 0)),
+       "best E6 first-touch simd as % of the E6 ceiling at its thread count")
+    for pl, c in PLACEMENTS.items():
+        W = c["word"]
+
+        def top(m, pl=pl):
+            ps = D.page_share(pl, m)
+            if not ps or not ps[2]:
+                return None
+            n = max(ps[2], key=lambda k: (ps[2][k], -k))
+            return n, ps[2][n] / sum(ps[2].values())
+
+        PM(f"Numa{W}TopNodePct", ifm(lambda m: pct(top(m)[1] if top(m) else None, 0)),
+           f"E6 {pl}: share of weight pages on the most-loaded node (known nodes "
+           "only; largest E6 thread count, simd else thr)")
+        PM(f"Numa{W}TopNode", ifm(lambda m: str(top(m)[0]) if top(m) else "--"),
+           f"E6 {pl}: id of the most-loaded NUMA node")
+    PM("NumaFirstTouchNodes", ifm(lambda m: str(len(D.page_share("first-touch", m)[2]))
+                                  if D.page_share("first-touch", m) else "--"),
+       "E6 first-touch: number of NUMA nodes holding weight pages")
+    PM("NumaMmapNodes", ifm(lambda m: str(len(D.page_share("mmap", m)[2]))
+                            if D.page_share("mmap", m) else "--"),
+       "E6 mmap: number of NUMA nodes holding weight pages")
+
+
+def _ratio(a, b):
+    return a / b if a is not None and b else None
 
 
 def build_tables(D, prefix):
@@ -959,6 +1260,7 @@ def build_tables(D, prefix):
     rows = [("CPU", tex_escape(D.cpu_name)),
             ("Sockets $\\times$ cores $\\times$ threads",
              f"{D.sockets} $\\times$ {D.cps} $\\times$ {D.smt}"),
+            ("NUMA nodes", str(D.numa_nodes)),
             ("L3 cache", tex_escape(D.l3)),
             ("Memory", (tex_escape(D.mem_gb) + "~GB") if D.mem_gb else "n/a"),
             ("STREAM read (max)", at_max(rd)),
@@ -1004,9 +1306,26 @@ def build_tables(D, prefix):
                f"{fmt(1 / fm['f'] if fm['f'] > 0 else None, 0)} \\\\\n")
     am += "\\bottomrule\n\\end{tabular}\n"
     define("AmdahlTable", am)
+    names = f"\\{P}PlatformTable, \\{P}CeilingTable, \\{P}AmdahlTable"
+    nm = D.numa_models()
+    if nm:
+        pmax = max(D.numa_threads())
+        nt = ("\\begin{tabular}{@{}lrrrrr@{}}\n\\toprule\n"
+              f"Model & mmap & interleave & first-touch & first-touch/mmap & "
+              f"ceiling \\\\\n & \\multicolumn{{3}}{{c}}{{(tok/s, simd, "
+              f"$p={pmax}$)}} & & (tok/s) \\\\\n\\midrule\n")
+        for m in nm:
+            t = {pl: D.numa_med(pl, "simd", m, pmax) for pl in PLACEMENTS}
+            r = _ratio(t["first-touch"], t["mmap"])
+            nt += (f"{MODELS[m]['short']} & {fmt_tok(t['mmap'])} & "
+                   f"{fmt_tok(t['interleave'])} & {fmt_tok(t['first-touch'])} & "
+                   f"{fmt(r, 2) if r else '--'}$\\times$ & "
+                   f"{fmt_tok(D.numa_ceiling(m, pmax))} \\\\\n")
+        nt += "\\bottomrule\n\\end{tabular}\n"
+        define("NumaTable", nt)
+        names += f", \\{P}NumaTable"
     return ("% produced by scripts/plot.py\n"
-            f"% tabular bodies (booktabs): \\{P}PlatformTable, \\{P}CeilingTable, "
-            f"\\{P}AmdahlTable\n\n" + "\n".join(T))
+            f"% tabular bodies (booktabs): {names}\n\n" + "\n".join(T))
 
 
 def print_summary(D, ridge):
@@ -1060,12 +1379,68 @@ def print_summary(D, ridge):
         print(f"  {m}: ceiling {fmt_tok(ceil)}; thr {fmt_tok(tt)} (p={pt}); "
               f"simd {fmt_tok(ts)} (p={ps}); simd/ceiling "
               f"{pct(ts / ceil, 0) if ts and ceil else '--'}")
+    one = D.one_node_read()
+    print(f"\nNUMA: {D.numa_nodes} node(s), {D.cores_per_node} cores/node"
+          + (f"; STREAM read at {one[0]} thr (one node) {one[1]:.1f} GB/s"
+             if one else ""))
+    if D.l3_group:
+        mb, cpl = D.l3_group
+        print(f"L3 capacity ({mb:g} MB per {cpl} cores): fit threads "
+              + ", ".join(f"{MODELS[m]['short']}="
+                          f"{D.l3_fit_threads(m, mb, cpl) or 'never'}"
+                          for m in D.models()))
+    print_numa_summary(D, pct)
     cv, where = D.max_cv()
     if cv is not None:
         print(f"\nMax CV: {100 * cv:.1f}% at {where}")
     for m, r in D.sync_ratio().items():
         print(f"Sync {m}: spin/cv = {r['at_cores']:.2f} at p={r['p_cores']}, "
               f"{r['at_max']:.2f} at p={r['p_max']}")
+
+
+def print_numa_summary(D, pct):
+    nm = D.numa_models()
+    if not nm:
+        return
+    pmax = max(D.numa_threads())
+    print(f"\nE6 NUMA weight placement (median tok/s; ceiling = E6 STREAM read "
+          f"/ bytes per token; p_max={pmax})")
+    for m in nm:
+        print(f"  {m}: ceiling@{pmax} {fmt_tok(D.numa_ceiling(m, pmax))}")
+        for impl in ("thr", "simd"):
+            for pl in PLACEMENTS:
+                ps = D.numa_ps(pl, impl, m)
+                if not ps:
+                    continue
+                pb, tb = D.numa_best(pl, impl, m)
+                print(f"    {impl:<5}{pl:<12}"
+                      + " ".join(f"p={p}:{fmt_tok(D.numa_med(pl, impl, m, p))}"
+                                 for p in ps) + f"  best {fmt_tok(tb)} (p={pb})")
+        for impl in ("thr", "simd"):
+            base = D.numa_med("mmap", impl, m, pmax)
+            ft = D.numa_med("first-touch", impl, m, pmax)
+            il = D.numa_med("interleave", impl, m, pmax)
+            r = lambda v: fmt(_ratio(v, base), 2)  # noqa: E731
+            print(f"    {impl} @p={pmax}: first-touch/mmap {r(ft)}x, "
+                  f"interleave/mmap {r(il)}x")
+        pb, tb = D.numa_best("first-touch", "simd", m)
+        if tb:
+            bw = tb * COSTS[m]["bytes"] / 1e9
+            print(f"    best first-touch simd: {fmt_tok(tb)} tok/s at p={pb} = "
+                  f"{bw:.1f} GB/s, "
+                  f"{pct(_ratio(tb, D.numa_ceiling(m, pb)), 0)} of ceiling")
+        for pl in PLACEMENTS:
+            ps = D.page_share(pl, m)
+            if not ps:
+                continue
+            impl, p, nodes = ps
+            if nodes:
+                n = max(nodes, key=lambda k: (nodes[k], -k))
+                print(f"    pages {pl:<12}({impl}, p={p}): top node {n} holds "
+                      f"{pct(nodes[n] / sum(nodes.values()), 0)}; "
+                      f"{len(nodes)} node(s) populated")
+            else:
+                print(f"    pages {pl:<12}({impl}, p={p}): node unknown")
 
 
 def main():
@@ -1076,16 +1451,27 @@ def main():
     ap.add_argument("--prefix", default="")
     ap.add_argument("--clock-ghz", type=float, default=None,
                     help="clock for the peak-FLOP roofs (overrides lscpu)")
+    ap.add_argument("--l3-note", default=None,
+                    help="text replacing the L3 entry, e.g. '16 MB per 4-core "
+                    "CCX, 256 MB total'")
+    ap.add_argument("--l3-per-group-mb", type=float, default=None,
+                    help="L3 MB per sharing group (with --cores-per-l3)")
+    ap.add_argument("--cores-per-l3", type=int, default=None,
+                    help="cores sharing one L3 (with --l3-per-group-mb)")
     a = ap.parse_args()
+    if (a.l3_per_group_mb is None) != (a.cores_per_l3 is None):
+        ap.error("--l3-per-group-mb and --cores-per-l3 must be given together")
 
     setup_style()
-    D = Data(a.results, a.clock_ghz)
+    D = Data(a.results, a.clock_ghz, a.l3_note)
     D.prefix = a.prefix
+    D.l3_group = ((a.l3_per_group_mb, a.cores_per_l3)
+                  if a.l3_per_group_mb is not None else None)
     if not D.e1:
         warn("no E1 data; nothing to plot")
         return 1
-    for fn in (fig_speedup, fig_bandwidth, fig_model, fig_sync, fig_e5,
-               fig_profile):
+    for fn in (fig_speedup, fig_bandwidth, fig_model, fig_numa, fig_sync,
+               fig_e5, fig_profile):
         fn(D, a.out)
     ridge = fig_roofline(D, a.out)
 

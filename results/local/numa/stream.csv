@@ -1,0 +1,5 @@
+threads,kernel,best_gbs,median_gbs
+6,triad,29.036,28.366
+6,read,51.373,48.865
+12,triad,29.479,29.120
+12,read,48.036,43.990

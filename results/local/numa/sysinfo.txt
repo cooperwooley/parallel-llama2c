@@ -1,0 +1,123 @@
+# sysinfo
+== date ==
+2026-12-13T23:55:32Z
+== hostname ==
+DESKTOP-PO73HLK
+== uname -a ==
+Linux DESKTOP-PO73HLK 6.6.114.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Mon Dec  1 20:46:23 UTC 2025 x86_64 GNU/Linux
+== lscpu ==
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           48 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  12
+On-line CPU(s) list:                     0-11
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD Ryzen 7 5800X3D 8-Core Processor
+CPU family:                              25
+Model:                                   33
+Thread(s) per core:                      2
+Core(s) per socket:                      6
+Socket(s):                               1
+Stepping:                                2
+BogoMIPS:                                6787.32
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl tsc_reliable nonstop_tsc cpuid extd_apicid tsc_known_freq pni pclmulqdq ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy svm cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext perfctr_core ssbd ibrs ibpb stibp vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves clzero xsaveerptr arat npt nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold v_vmsave_vmload umip vaes vpclmulqdq rdpid fsrm
+Virtualization:                          AMD-V
+Hypervisor vendor:                       Microsoft
+Virtualization type:                     full
+L1d cache:                               192 KiB (6 instances)
+L1i cache:                               192 KiB (6 instances)
+L2 cache:                                3 MiB (6 instances)
+L3 cache:                                96 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-11
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Vulnerable: Safe RET, no microcode
+Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; Retpolines; IBPB conditional; IBRS_FW; STIBP always-on; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Vulnerable: Clear CPU buffers attempted, no microcode
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Not affected
+== free -g ==
+               total        used        free      shared  buff/cache   available
+Mem:              15           1          10           0           3          13
+Swap:              4           0           4
+== g++ --version ==
+g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+== git ==
+aed3f92a8050f751d49c3b25b8314c0d7c1829a3
+-- git status --short --
+M  figures/local/model.pdf
+M  figures/local/model.png
+M  figures/local/speedup.pdf
+M  figures/local/speedup.png
+A  figures/mill/bandwidth.pdf
+A  figures/mill/bandwidth.png
+A  figures/mill/e5.pdf
+A  figures/mill/e5.png
+A  figures/mill/efficiency.pdf
+A  figures/mill/efficiency.png
+A  figures/mill/model.pdf
+A  figures/mill/model.png
+A  figures/mill/profile_breakdown.pdf
+A  figures/mill/profile_breakdown.png
+A  figures/mill/roofline.pdf
+A  figures/mill/roofline.png
+A  figures/mill/speedup.pdf
+A  figures/mill/speedup.png
+A  figures/mill/sync.pdf
+A  figures/mill/sync.png
+M  report/generated/local/numbers.tex
+M  report/generated/local/tables.tex
+A  report/generated/mill/numbers.tex
+A  report/generated/mill/tables.tex
+M  report/main.pdf
+M  report/main.tex
+M  report/refs.bib
+AD results/local/numa/numa.csv
+AD results/local/numa/numa_pages.csv
+AD results/local/numa/stream.csv
+AM results/local/numa/sysinfo.txt
+M  scripts/plot.py
+== slurm ==
+SLURM_JOB_ID=
+SLURM_JOB_PARTITION=
+SLURM_JOB_NODELIST=
+== nvidia-smi ==
+Sun Dec 13 17:55:32 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 610.57.01              KMD Version: 610.88        CUDA UMD Version: 13.3     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 3060        On  |   00000000:09:00.0  On |                  N/A |
+|  0%   53C    P0             43W /  170W |    1271MiB /  12288MiB |      2%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A             356      G   /Xwayland                             N/A      |
++-----------------------------------------------------------------------------------------+
+== benchmark settings ==
+thread list: 6 12
+impls run: seq thr simd
+models: stories15M stories42M stories110M
+runs=5 warmup=1 steps=256 pin=1 prompt="Once upon a time" stream_n=default
+skip: stream=0 e1=1 profile=1 sync=1 numa=0
+options: --skip-e1 --skip-profile --skip-sync --threads 6 12

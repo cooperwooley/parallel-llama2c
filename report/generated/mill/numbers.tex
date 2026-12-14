@@ -1,0 +1,662 @@
+% produced by scripts/plot.py
+% source: results/mill
+% Macros (value includes \% where it is a percentage; '--' = not available):
+%   \MillParamsFifteen: matmul parameters touched per token, millions (15M)
+%   \MillParamsFortyTwo: matmul parameters touched per token, millions (42M)
+%   \MillParamsOneTen: matmul parameters touched per token, millions (110M)
+%   \MillBytesPerTokenMBFifteen: model bytes streamed per token, MB (15M)
+%   \MillBytesPerTokenMBFortyTwo: model bytes streamed per token, MB (42M)
+%   \MillBytesPerTokenMBOneTen: model bytes streamed per token, MB (110M)
+%   \MillAIFifteen: arithmetic intensity, FLOP/byte (15M)
+%   \MillAIFortyTwo: arithmetic intensity, FLOP/byte (42M)
+%   \MillAIOneTen: arithmetic intensity, FLOP/byte (110M)
+%   \MillSeqToksFifteen: sequential tok/s (15M)
+%   \MillSeqToksFortyTwo: sequential tok/s (42M)
+%   \MillSeqToksOneTen: sequential tok/s (110M)
+%   \MillThrOneToksFifteen: thr tok/s at 1 thread (15M)
+%   \MillThrOneToksFortyTwo: thr tok/s at 1 thread (42M)
+%   \MillThrOneToksOneTen: thr tok/s at 1 thread (110M)
+%   \MillSeqEffBWFifteen: seq effective bandwidth, GB/s (tok/s x bytes per token) (15M)
+%   \MillSeqEffBWFortyTwo: seq effective bandwidth, GB/s (tok/s x bytes per token) (42M)
+%   \MillSeqEffBWOneTen: seq effective bandwidth, GB/s (tok/s x bytes per token) (110M)
+%   \MillSimdOneEffBWFifteen: simd effective bandwidth at 1 thread, GB/s (15M)
+%   \MillSimdOneEffBWFortyTwo: simd effective bandwidth at 1 thread, GB/s (42M)
+%   \MillSimdOneEffBWOneTen: simd effective bandwidth at 1 thread, GB/s (110M)
+%   \MillRegionsFifteen: parallel regions per token (8L+1) (15M)
+%   \MillRegionsFortyTwo: parallel regions per token (8L+1) (42M)
+%   \MillRegionsOneTen: parallel regions per token (8L+1) (110M)
+%   \MillBestThrToksFifteen: best thr tok/s (15M)
+%   \MillBestThrToksFortyTwo: best thr tok/s (42M)
+%   \MillBestThrToksOneTen: best thr tok/s (110M)
+%   \MillBestThrThreadsFifteen: thread count of best thr (15M)
+%   \MillBestThrThreadsFortyTwo: thread count of best thr (42M)
+%   \MillBestThrThreadsOneTen: thread count of best thr (110M)
+%   \MillBestThrSpeedupFifteen: best thr speedup over seq (15M)
+%   \MillBestThrSpeedupFortyTwo: best thr speedup over seq (42M)
+%   \MillBestThrSpeedupOneTen: best thr speedup over seq (110M)
+%   \MillEffAtCoresFifteen: thr parallel efficiency at physical-core count (15M)
+%   \MillEffAtCoresFortyTwo: thr parallel efficiency at physical-core count (42M)
+%   \MillEffAtCoresOneTen: thr parallel efficiency at physical-core count (110M)
+%   \MillEffAtMaxFifteen: thr parallel efficiency at max measured threads (15M)
+%   \MillEffAtMaxFortyTwo: thr parallel efficiency at max measured threads (42M)
+%   \MillEffAtMaxOneTen: thr parallel efficiency at max measured threads (110M)
+%   \MillSimdOneToksFifteen: simd tok/s at 1 thread (15M)
+%   \MillSimdOneToksFortyTwo: simd tok/s at 1 thread (42M)
+%   \MillSimdOneToksOneTen: simd tok/s at 1 thread (110M)
+%   \MillSimdOneSpeedupFifteen: simd@1 speedup over seq (15M)
+%   \MillSimdOneSpeedupFortyTwo: simd@1 speedup over seq (42M)
+%   \MillSimdOneSpeedupOneTen: simd@1 speedup over seq (110M)
+%   \MillBestSimdToksFifteen: best simd tok/s (15M)
+%   \MillBestSimdToksFortyTwo: best simd tok/s (42M)
+%   \MillBestSimdToksOneTen: best simd tok/s (110M)
+%   \MillBestSimdThreadsFifteen: thread count of best simd (15M)
+%   \MillBestSimdThreadsFortyTwo: thread count of best simd (42M)
+%   \MillBestSimdThreadsOneTen: thread count of best simd (110M)
+%   \MillBestSimdSpeedupFifteen: best simd speedup over seq (15M)
+%   \MillBestSimdSpeedupFortyTwo: best simd speedup over seq (42M)
+%   \MillBestSimdSpeedupOneTen: best simd speedup over seq (110M)
+%   \MillBestCudaToksFifteen: best cuda tok/s (15M)
+%   \MillBestCudaToksFortyTwo: best cuda tok/s (42M)
+%   \MillBestCudaToksOneTen: best cuda tok/s (110M)
+%   \MillCudaEffBWFifteen: best cuda effective bandwidth, GB/s (15M)
+%   \MillCudaEffBWFortyTwo: best cuda effective bandwidth, GB/s (42M)
+%   \MillCudaEffBWOneTen: best cuda effective bandwidth, GB/s (110M)
+%   \MillCudaOverSimdBestFifteen: best cuda / best simd (15M)
+%   \MillCudaOverSimdBestFortyTwo: best cuda / best simd (42M)
+%   \MillCudaOverSimdBestOneTen: best cuda / best simd (110M)
+%   \MillSimdOverThrBestFifteen: best simd / best thr (15M)
+%   \MillSimdOverThrBestFortyTwo: best simd / best thr (42M)
+%   \MillSimdOverThrBestOneTen: best simd / best thr (110M)
+%   \MillSimdOverThrOneFifteen: simd@1 / thr@1 (15M)
+%   \MillSimdOverThrOneFortyTwo: simd@1 / thr@1 (42M)
+%   \MillSimdOverThrOneOneTen: simd@1 / thr@1 (110M)
+%   \MillFmeasFifteen: measured serial fraction (profile, 1 thread) (15M)
+%   \MillFmeasFortyTwo: measured serial fraction (profile, 1 thread) (42M)
+%   \MillFmeasOneTen: measured serial fraction (profile, 1 thread) (110M)
+%   \MillMatmulShareFifteen: matmul share of time at 1 thread (15M)
+%   \MillMatmulShareFortyTwo: matmul share of time at 1 thread (42M)
+%   \MillMatmulShareOneTen: matmul share of time at 1 thread (110M)
+%   \MillAttnShareFifteen: attention share of time at 1 thread (15M)
+%   \MillAttnShareFortyTwo: attention share of time at 1 thread (42M)
+%   \MillAttnShareOneTen: attention share of time at 1 thread (110M)
+%   \MillFfitFifteen: Amdahl serial fraction fitted over all p (15M)
+%   \MillFfitFortyTwo: Amdahl serial fraction fitted over all p (42M)
+%   \MillFfitOneTen: Amdahl serial fraction fitted over all p (110M)
+%   \MillFfitCoresFifteen: Amdahl serial fraction fitted over p <= cores (15M)
+%   \MillFfitCoresFortyTwo: Amdahl serial fraction fitted over p <= cores (42M)
+%   \MillFfitCoresOneTen: Amdahl serial fraction fitted over p <= cores (110M)
+%   \MillAmdahlBoundFifteen: Amdahl speedup bound 1/f_meas (15M)
+%   \MillAmdahlBoundFortyTwo: Amdahl speedup bound 1/f_meas (42M)
+%   \MillAmdahlBoundOneTen: Amdahl speedup bound 1/f_meas (110M)
+%   \MillSerialMsOneFifteen: serial time per token at 1 thread, ms (15M)
+%   \MillSerialMsOneFortyTwo: serial time per token at 1 thread, ms (42M)
+%   \MillSerialMsOneOneTen: serial time per token at 1 thread, ms (110M)
+%   \MillSerialMsMaxFifteen: serial time per token at max profiled threads, ms (15M)
+%   \MillSerialMsMaxFortyTwo: serial time per token at max profiled threads, ms (42M)
+%   \MillSerialMsMaxOneTen: serial time per token at max profiled threads, ms (110M)
+%   \MillPredCeilToksFifteen: DRAM ceiling BW_max/bytes-per-token, tok/s (15M)
+%   \MillPredCeilToksFortyTwo: DRAM ceiling BW_max/bytes-per-token, tok/s (42M)
+%   \MillPredCeilToksOneTen: DRAM ceiling BW_max/bytes-per-token, tok/s (110M)
+%   \MillPctCeilSimdFifteen: best simd as % of DRAM ceiling (15M)
+%   \MillPctCeilSimdFortyTwo: best simd as % of DRAM ceiling (42M)
+%   \MillPctCeilSimdOneTen: best simd as % of DRAM ceiling (110M)
+%   \MillPctCeilThrFifteen: best thr as % of DRAM ceiling (15M)
+%   \MillPctCeilThrFortyTwo: best thr as % of DRAM ceiling (42M)
+%   \MillPctCeilThrOneTen: best thr as % of DRAM ceiling (110M)
+%   \MillEffBWBestSimdFifteen: effective GB/s of best simd (15M)
+%   \MillEffBWBestSimdFortyTwo: effective GB/s of best simd (42M)
+%   \MillEffBWBestSimdOneTen: effective GB/s of best simd (110M)
+%   \MillEffBWBestThrFifteen: effective GB/s of best thr (15M)
+%   \MillEffBWBestThrFortyTwo: effective GB/s of best thr (42M)
+%   \MillEffBWBestThrOneTen: effective GB/s of best thr (110M)
+%   \MillStreamReadMax: STREAM read best, max over threads, GB/s
+%   \MillStreamReadMaxThreads: thread count at which STREAM read peaks
+%   \MillStreamReadOne: STREAM read best at 1 thread, GB/s
+%   \MillStreamTriadMax: STREAM triad best, max over threads, GB/s
+%   \MillStreamTriadOne: STREAM triad best at 1 thread, GB/s
+%   \MillCores: physical cores (sockets x cores per socket)
+%   \MillThreadsMax: largest thread count measured
+%   \MillSmtWays: hardware threads per core
+%   \MillCPUName: CPU model name
+%   \MillLThree: L3 cache size
+%   \MillNumaNodes: NUMA nodes (lscpu)
+%   \MillCoresPerNode: physical cores per NUMA node
+%   \MillStreamReadOneNode: STREAM read best, GB/s, at the largest measured thread count that fits in one NUMA node ('--' on single-node platforms)
+%   \MillStreamReadOneNodeThreads: thread count used for StreamReadOneNode
+%   \MillMemGB: installed memory, GB (free -g)
+%   \MillCompiler: compiler and version
+%   \MillClockGHz: clock used for the compute roof, GHz
+%   \MillClockAssumed: clock source: assumed 3.0 GHz, read from lscpu, or user-specified
+%   \MillAvxPeakGflops: AVX2 FMA peak, GFLOP/s
+%   \MillScalarPeakGflops: scalar ceiling, GFLOP/s
+%   \MillLThreePerGroupMB: L3 MB per sharing group (--l3-per-group-mb)
+%   \MillCoresPerLThree: cores per L3 group (--cores-per-l3)
+%   \MillLThreeFitThreadsFifteen: smallest measured thread count p with L3_group x ceil(p/cores per L3) >= bytes per token (weights + average KV-cache reads, as in the DRAM ceiling), 'never' if none (15M)
+%   \MillLThreeFitThreadsFortyTwo: smallest measured thread count p with L3_group x ceil(p/cores per L3) >= bytes per token (weights + average KV-cache reads, as in the DRAM ceiling), 'never' if none (42M)
+%   \MillLThreeFitThreadsOneTen: smallest measured thread count p with L3_group x ceil(p/cores per L3) >= bytes per token (weights + average KV-cache reads, as in the DRAM ceiling), 'never' if none (110M)
+%   \MillLThreeTotalMB: aggregate L3, MB, of the groups used at the largest thread count (compact pinning)
+%   \MillMaxCV: largest run-to-run coefficient of variation in E1
+%   \MillSpinOverCvAtCores: spin / cv tok/s ratio (15M) at the core count (nearest common <= cores)
+%   \MillSyncThreadsAtCores: thread count used for SpinOverCvAtCores
+%   \MillSpinOverCvAtMax: spin / cv tok/s ratio (15M) at the largest common thread count
+%   \MillSyncThreadsMax: thread count used for SpinOverCvAtMax
+%   \MillSyncRegionsFifteen: parallel regions per 15M token (8L+1)
+%   \MillSyncSpinMsMax: spin: ms per 15M token at SyncThreadsMax
+%   \MillSyncCvMsMax: cv: ms per 15M token at SyncThreadsMax
+%   \MillSyncSpinUsRegionMax: spin: microseconds per region (15M) at SyncThreadsMax
+%   \MillSyncCvUsRegionMax: cv: microseconds per region (15M) at SyncThreadsMax
+%   \MillSyncExtraUsRegionMax: cv minus spin: extra microseconds per region (15M) at SyncThreadsMax
+%   \MillSyncSpinToksMax: spin tok/s (15M, sync sweep median) at SyncThreadsMax
+%   \MillSyncSpinToksMaxLo: slowest spin run (15M, sync sweep) at SyncThreadsMax
+%   \MillSyncSpinToksMaxHi: fastest spin run (15M, sync sweep) at SyncThreadsMax
+%   \MillThrToksAtSyncMaxFifteen: E1 thr tok/s (15M) at SyncThreadsMax, for comparison with the sync sweep
+%   \MillThrToksAtOneFifteen: thr tok/s at 1 threads (15M)
+%   \MillThrSpeedupAtOneFifteen: thr speedup over seq at 1 threads (15M)
+%   \MillThrEffAtOneFifteen: thr speedup over seq / p at 1 threads (15M)
+%   \MillThrEffBWAtOneFifteen: thr effective bandwidth at 1 threads, GB/s (15M)
+%   \MillThrToksAtTwoFifteen: thr tok/s at 2 threads (15M)
+%   \MillThrSpeedupAtTwoFifteen: thr speedup over seq at 2 threads (15M)
+%   \MillThrEffAtTwoFifteen: thr speedup over seq / p at 2 threads (15M)
+%   \MillThrEffBWAtTwoFifteen: thr effective bandwidth at 2 threads, GB/s (15M)
+%   \MillThrToksAtFourFifteen: thr tok/s at 4 threads (15M)
+%   \MillThrSpeedupAtFourFifteen: thr speedup over seq at 4 threads (15M)
+%   \MillThrEffAtFourFifteen: thr speedup over seq / p at 4 threads (15M)
+%   \MillThrEffBWAtFourFifteen: thr effective bandwidth at 4 threads, GB/s (15M)
+%   \MillThrToksAtEightFifteen: thr tok/s at 8 threads (15M)
+%   \MillThrSpeedupAtEightFifteen: thr speedup over seq at 8 threads (15M)
+%   \MillThrEffAtEightFifteen: thr speedup over seq / p at 8 threads (15M)
+%   \MillThrEffBWAtEightFifteen: thr effective bandwidth at 8 threads, GB/s (15M)
+%   \MillThrToksAtSixteenFifteen: thr tok/s at 16 threads (15M)
+%   \MillThrSpeedupAtSixteenFifteen: thr speedup over seq at 16 threads (15M)
+%   \MillThrEffAtSixteenFifteen: thr speedup over seq / p at 16 threads (15M)
+%   \MillThrEffBWAtSixteenFifteen: thr effective bandwidth at 16 threads, GB/s (15M)
+%   \MillThrToksAtThirtyTwoFifteen: thr tok/s at 32 threads (15M)
+%   \MillThrSpeedupAtThirtyTwoFifteen: thr speedup over seq at 32 threads (15M)
+%   \MillThrEffAtThirtyTwoFifteen: thr speedup over seq / p at 32 threads (15M)
+%   \MillThrEffBWAtThirtyTwoFifteen: thr effective bandwidth at 32 threads, GB/s (15M)
+%   \MillThrToksAtSixtyFourFifteen: thr tok/s at 64 threads (15M)
+%   \MillThrSpeedupAtSixtyFourFifteen: thr speedup over seq at 64 threads (15M)
+%   \MillThrEffAtSixtyFourFifteen: thr speedup over seq / p at 64 threads (15M)
+%   \MillThrEffBWAtSixtyFourFifteen: thr effective bandwidth at 64 threads, GB/s (15M)
+%   \MillThrToksAtOneFortyTwo: thr tok/s at 1 threads (42M)
+%   \MillThrSpeedupAtOneFortyTwo: thr speedup over seq at 1 threads (42M)
+%   \MillThrEffAtOneFortyTwo: thr speedup over seq / p at 1 threads (42M)
+%   \MillThrEffBWAtOneFortyTwo: thr effective bandwidth at 1 threads, GB/s (42M)
+%   \MillThrToksAtTwoFortyTwo: thr tok/s at 2 threads (42M)
+%   \MillThrSpeedupAtTwoFortyTwo: thr speedup over seq at 2 threads (42M)
+%   \MillThrEffAtTwoFortyTwo: thr speedup over seq / p at 2 threads (42M)
+%   \MillThrEffBWAtTwoFortyTwo: thr effective bandwidth at 2 threads, GB/s (42M)
+%   \MillThrToksAtFourFortyTwo: thr tok/s at 4 threads (42M)
+%   \MillThrSpeedupAtFourFortyTwo: thr speedup over seq at 4 threads (42M)
+%   \MillThrEffAtFourFortyTwo: thr speedup over seq / p at 4 threads (42M)
+%   \MillThrEffBWAtFourFortyTwo: thr effective bandwidth at 4 threads, GB/s (42M)
+%   \MillThrToksAtEightFortyTwo: thr tok/s at 8 threads (42M)
+%   \MillThrSpeedupAtEightFortyTwo: thr speedup over seq at 8 threads (42M)
+%   \MillThrEffAtEightFortyTwo: thr speedup over seq / p at 8 threads (42M)
+%   \MillThrEffBWAtEightFortyTwo: thr effective bandwidth at 8 threads, GB/s (42M)
+%   \MillThrToksAtSixteenFortyTwo: thr tok/s at 16 threads (42M)
+%   \MillThrSpeedupAtSixteenFortyTwo: thr speedup over seq at 16 threads (42M)
+%   \MillThrEffAtSixteenFortyTwo: thr speedup over seq / p at 16 threads (42M)
+%   \MillThrEffBWAtSixteenFortyTwo: thr effective bandwidth at 16 threads, GB/s (42M)
+%   \MillThrToksAtThirtyTwoFortyTwo: thr tok/s at 32 threads (42M)
+%   \MillThrSpeedupAtThirtyTwoFortyTwo: thr speedup over seq at 32 threads (42M)
+%   \MillThrEffAtThirtyTwoFortyTwo: thr speedup over seq / p at 32 threads (42M)
+%   \MillThrEffBWAtThirtyTwoFortyTwo: thr effective bandwidth at 32 threads, GB/s (42M)
+%   \MillThrToksAtSixtyFourFortyTwo: thr tok/s at 64 threads (42M)
+%   \MillThrSpeedupAtSixtyFourFortyTwo: thr speedup over seq at 64 threads (42M)
+%   \MillThrEffAtSixtyFourFortyTwo: thr speedup over seq / p at 64 threads (42M)
+%   \MillThrEffBWAtSixtyFourFortyTwo: thr effective bandwidth at 64 threads, GB/s (42M)
+%   \MillThrToksAtOneOneTen: thr tok/s at 1 threads (110M)
+%   \MillThrSpeedupAtOneOneTen: thr speedup over seq at 1 threads (110M)
+%   \MillThrEffAtOneOneTen: thr speedup over seq / p at 1 threads (110M)
+%   \MillThrEffBWAtOneOneTen: thr effective bandwidth at 1 threads, GB/s (110M)
+%   \MillThrToksAtTwoOneTen: thr tok/s at 2 threads (110M)
+%   \MillThrSpeedupAtTwoOneTen: thr speedup over seq at 2 threads (110M)
+%   \MillThrEffAtTwoOneTen: thr speedup over seq / p at 2 threads (110M)
+%   \MillThrEffBWAtTwoOneTen: thr effective bandwidth at 2 threads, GB/s (110M)
+%   \MillThrToksAtFourOneTen: thr tok/s at 4 threads (110M)
+%   \MillThrSpeedupAtFourOneTen: thr speedup over seq at 4 threads (110M)
+%   \MillThrEffAtFourOneTen: thr speedup over seq / p at 4 threads (110M)
+%   \MillThrEffBWAtFourOneTen: thr effective bandwidth at 4 threads, GB/s (110M)
+%   \MillThrToksAtEightOneTen: thr tok/s at 8 threads (110M)
+%   \MillThrSpeedupAtEightOneTen: thr speedup over seq at 8 threads (110M)
+%   \MillThrEffAtEightOneTen: thr speedup over seq / p at 8 threads (110M)
+%   \MillThrEffBWAtEightOneTen: thr effective bandwidth at 8 threads, GB/s (110M)
+%   \MillThrToksAtSixteenOneTen: thr tok/s at 16 threads (110M)
+%   \MillThrSpeedupAtSixteenOneTen: thr speedup over seq at 16 threads (110M)
+%   \MillThrEffAtSixteenOneTen: thr speedup over seq / p at 16 threads (110M)
+%   \MillThrEffBWAtSixteenOneTen: thr effective bandwidth at 16 threads, GB/s (110M)
+%   \MillThrToksAtThirtyTwoOneTen: thr tok/s at 32 threads (110M)
+%   \MillThrSpeedupAtThirtyTwoOneTen: thr speedup over seq at 32 threads (110M)
+%   \MillThrEffAtThirtyTwoOneTen: thr speedup over seq / p at 32 threads (110M)
+%   \MillThrEffBWAtThirtyTwoOneTen: thr effective bandwidth at 32 threads, GB/s (110M)
+%   \MillThrToksAtSixtyFourOneTen: thr tok/s at 64 threads (110M)
+%   \MillThrSpeedupAtSixtyFourOneTen: thr speedup over seq at 64 threads (110M)
+%   \MillThrEffAtSixtyFourOneTen: thr speedup over seq / p at 64 threads (110M)
+%   \MillThrEffBWAtSixtyFourOneTen: thr effective bandwidth at 64 threads, GB/s (110M)
+%   \MillSimdToksAtOneFifteen: simd tok/s at 1 threads (15M)
+%   \MillSimdSpeedupAtOneFifteen: simd speedup over seq at 1 threads (15M)
+%   \MillSimdEffAtOneFifteen: simd speedup over seq / p at 1 threads (15M)
+%   \MillSimdEffBWAtOneFifteen: simd effective bandwidth at 1 threads, GB/s (15M)
+%   \MillSimdToksAtTwoFifteen: simd tok/s at 2 threads (15M)
+%   \MillSimdSpeedupAtTwoFifteen: simd speedup over seq at 2 threads (15M)
+%   \MillSimdEffAtTwoFifteen: simd speedup over seq / p at 2 threads (15M)
+%   \MillSimdEffBWAtTwoFifteen: simd effective bandwidth at 2 threads, GB/s (15M)
+%   \MillSimdToksAtFourFifteen: simd tok/s at 4 threads (15M)
+%   \MillSimdSpeedupAtFourFifteen: simd speedup over seq at 4 threads (15M)
+%   \MillSimdEffAtFourFifteen: simd speedup over seq / p at 4 threads (15M)
+%   \MillSimdEffBWAtFourFifteen: simd effective bandwidth at 4 threads, GB/s (15M)
+%   \MillSimdToksAtEightFifteen: simd tok/s at 8 threads (15M)
+%   \MillSimdSpeedupAtEightFifteen: simd speedup over seq at 8 threads (15M)
+%   \MillSimdEffAtEightFifteen: simd speedup over seq / p at 8 threads (15M)
+%   \MillSimdEffBWAtEightFifteen: simd effective bandwidth at 8 threads, GB/s (15M)
+%   \MillSimdToksAtSixteenFifteen: simd tok/s at 16 threads (15M)
+%   \MillSimdSpeedupAtSixteenFifteen: simd speedup over seq at 16 threads (15M)
+%   \MillSimdEffAtSixteenFifteen: simd speedup over seq / p at 16 threads (15M)
+%   \MillSimdEffBWAtSixteenFifteen: simd effective bandwidth at 16 threads, GB/s (15M)
+%   \MillSimdToksAtThirtyTwoFifteen: simd tok/s at 32 threads (15M)
+%   \MillSimdSpeedupAtThirtyTwoFifteen: simd speedup over seq at 32 threads (15M)
+%   \MillSimdEffAtThirtyTwoFifteen: simd speedup over seq / p at 32 threads (15M)
+%   \MillSimdEffBWAtThirtyTwoFifteen: simd effective bandwidth at 32 threads, GB/s (15M)
+%   \MillSimdToksAtSixtyFourFifteen: simd tok/s at 64 threads (15M)
+%   \MillSimdSpeedupAtSixtyFourFifteen: simd speedup over seq at 64 threads (15M)
+%   \MillSimdEffAtSixtyFourFifteen: simd speedup over seq / p at 64 threads (15M)
+%   \MillSimdEffBWAtSixtyFourFifteen: simd effective bandwidth at 64 threads, GB/s (15M)
+%   \MillSimdToksAtOneFortyTwo: simd tok/s at 1 threads (42M)
+%   \MillSimdSpeedupAtOneFortyTwo: simd speedup over seq at 1 threads (42M)
+%   \MillSimdEffAtOneFortyTwo: simd speedup over seq / p at 1 threads (42M)
+%   \MillSimdEffBWAtOneFortyTwo: simd effective bandwidth at 1 threads, GB/s (42M)
+%   \MillSimdToksAtTwoFortyTwo: simd tok/s at 2 threads (42M)
+%   \MillSimdSpeedupAtTwoFortyTwo: simd speedup over seq at 2 threads (42M)
+%   \MillSimdEffAtTwoFortyTwo: simd speedup over seq / p at 2 threads (42M)
+%   \MillSimdEffBWAtTwoFortyTwo: simd effective bandwidth at 2 threads, GB/s (42M)
+%   \MillSimdToksAtFourFortyTwo: simd tok/s at 4 threads (42M)
+%   \MillSimdSpeedupAtFourFortyTwo: simd speedup over seq at 4 threads (42M)
+%   \MillSimdEffAtFourFortyTwo: simd speedup over seq / p at 4 threads (42M)
+%   \MillSimdEffBWAtFourFortyTwo: simd effective bandwidth at 4 threads, GB/s (42M)
+%   \MillSimdToksAtEightFortyTwo: simd tok/s at 8 threads (42M)
+%   \MillSimdSpeedupAtEightFortyTwo: simd speedup over seq at 8 threads (42M)
+%   \MillSimdEffAtEightFortyTwo: simd speedup over seq / p at 8 threads (42M)
+%   \MillSimdEffBWAtEightFortyTwo: simd effective bandwidth at 8 threads, GB/s (42M)
+%   \MillSimdToksAtSixteenFortyTwo: simd tok/s at 16 threads (42M)
+%   \MillSimdSpeedupAtSixteenFortyTwo: simd speedup over seq at 16 threads (42M)
+%   \MillSimdEffAtSixteenFortyTwo: simd speedup over seq / p at 16 threads (42M)
+%   \MillSimdEffBWAtSixteenFortyTwo: simd effective bandwidth at 16 threads, GB/s (42M)
+%   \MillSimdToksAtThirtyTwoFortyTwo: simd tok/s at 32 threads (42M)
+%   \MillSimdSpeedupAtThirtyTwoFortyTwo: simd speedup over seq at 32 threads (42M)
+%   \MillSimdEffAtThirtyTwoFortyTwo: simd speedup over seq / p at 32 threads (42M)
+%   \MillSimdEffBWAtThirtyTwoFortyTwo: simd effective bandwidth at 32 threads, GB/s (42M)
+%   \MillSimdToksAtSixtyFourFortyTwo: simd tok/s at 64 threads (42M)
+%   \MillSimdSpeedupAtSixtyFourFortyTwo: simd speedup over seq at 64 threads (42M)
+%   \MillSimdEffAtSixtyFourFortyTwo: simd speedup over seq / p at 64 threads (42M)
+%   \MillSimdEffBWAtSixtyFourFortyTwo: simd effective bandwidth at 64 threads, GB/s (42M)
+%   \MillSimdToksAtOneOneTen: simd tok/s at 1 threads (110M)
+%   \MillSimdSpeedupAtOneOneTen: simd speedup over seq at 1 threads (110M)
+%   \MillSimdEffAtOneOneTen: simd speedup over seq / p at 1 threads (110M)
+%   \MillSimdEffBWAtOneOneTen: simd effective bandwidth at 1 threads, GB/s (110M)
+%   \MillSimdToksAtTwoOneTen: simd tok/s at 2 threads (110M)
+%   \MillSimdSpeedupAtTwoOneTen: simd speedup over seq at 2 threads (110M)
+%   \MillSimdEffAtTwoOneTen: simd speedup over seq / p at 2 threads (110M)
+%   \MillSimdEffBWAtTwoOneTen: simd effective bandwidth at 2 threads, GB/s (110M)
+%   \MillSimdToksAtFourOneTen: simd tok/s at 4 threads (110M)
+%   \MillSimdSpeedupAtFourOneTen: simd speedup over seq at 4 threads (110M)
+%   \MillSimdEffAtFourOneTen: simd speedup over seq / p at 4 threads (110M)
+%   \MillSimdEffBWAtFourOneTen: simd effective bandwidth at 4 threads, GB/s (110M)
+%   \MillSimdToksAtEightOneTen: simd tok/s at 8 threads (110M)
+%   \MillSimdSpeedupAtEightOneTen: simd speedup over seq at 8 threads (110M)
+%   \MillSimdEffAtEightOneTen: simd speedup over seq / p at 8 threads (110M)
+%   \MillSimdEffBWAtEightOneTen: simd effective bandwidth at 8 threads, GB/s (110M)
+%   \MillSimdToksAtSixteenOneTen: simd tok/s at 16 threads (110M)
+%   \MillSimdSpeedupAtSixteenOneTen: simd speedup over seq at 16 threads (110M)
+%   \MillSimdEffAtSixteenOneTen: simd speedup over seq / p at 16 threads (110M)
+%   \MillSimdEffBWAtSixteenOneTen: simd effective bandwidth at 16 threads, GB/s (110M)
+%   \MillSimdToksAtThirtyTwoOneTen: simd tok/s at 32 threads (110M)
+%   \MillSimdSpeedupAtThirtyTwoOneTen: simd speedup over seq at 32 threads (110M)
+%   \MillSimdEffAtThirtyTwoOneTen: simd speedup over seq / p at 32 threads (110M)
+%   \MillSimdEffBWAtThirtyTwoOneTen: simd effective bandwidth at 32 threads, GB/s (110M)
+%   \MillSimdToksAtSixtyFourOneTen: simd tok/s at 64 threads (110M)
+%   \MillSimdSpeedupAtSixtyFourOneTen: simd speedup over seq at 64 threads (110M)
+%   \MillSimdEffAtSixtyFourOneTen: simd speedup over seq / p at 64 threads (110M)
+%   \MillSimdEffBWAtSixtyFourOneTen: simd effective bandwidth at 64 threads, GB/s (110M)
+%   \MillModelErrNodeThrFifteen: max |model/measured - 1| for p <= cores per NUMA node, thr (15M)
+%   \MillModelRatioMaxThrFifteen: model / measured at the max thread count, thr (15M)
+%   \MillModelErrNodeThrFortyTwo: max |model/measured - 1| for p <= cores per NUMA node, thr (42M)
+%   \MillModelRatioMaxThrFortyTwo: model / measured at the max thread count, thr (42M)
+%   \MillModelErrNodeThrOneTen: max |model/measured - 1| for p <= cores per NUMA node, thr (110M)
+%   \MillModelRatioMaxThrOneTen: model / measured at the max thread count, thr (110M)
+%   \MillModelErrNodeSimdFifteen: max |model/measured - 1| for p <= cores per NUMA node, simd (15M)
+%   \MillModelRatioMaxSimdFifteen: model / measured at the max thread count, simd (15M)
+%   \MillModelErrNodeSimdFortyTwo: max |model/measured - 1| for p <= cores per NUMA node, simd (42M)
+%   \MillModelRatioMaxSimdFortyTwo: model / measured at the max thread count, simd (42M)
+%   \MillModelErrNodeSimdOneTen: max |model/measured - 1| for p <= cores per NUMA node, simd (110M)
+%   \MillModelRatioMaxSimdOneTen: model / measured at the max thread count, simd (110M)
+
+\newcommand{\MillParamsFifteen}{15.2}
+\newcommand{\MillParamsFortyTwo}{41.7}
+\newcommand{\MillParamsOneTen}{109.5}
+\newcommand{\MillBytesPerTokenMBFifteen}{63}
+\newcommand{\MillBytesPerTokenMBFortyTwo}{171}
+\newcommand{\MillBytesPerTokenMBOneTen}{447}
+\newcommand{\MillAIFifteen}{0.50}
+\newcommand{\MillAIFortyTwo}{0.50}
+\newcommand{\MillAIOneTen}{0.50}
+\newcommand{\MillSeqToksFifteen}{73.9}
+\newcommand{\MillSeqToksFortyTwo}{26.4}
+\newcommand{\MillSeqToksOneTen}{9.9}
+\newcommand{\MillThrOneToksFifteen}{70.5}
+\newcommand{\MillThrOneToksFortyTwo}{26.2}
+\newcommand{\MillThrOneToksOneTen}{9.9}
+\newcommand{\MillSeqEffBWFifteen}{4.6}
+\newcommand{\MillSeqEffBWFortyTwo}{4.5}
+\newcommand{\MillSeqEffBWOneTen}{4.4}
+\newcommand{\MillSimdOneEffBWFifteen}{7.7}
+\newcommand{\MillSimdOneEffBWFortyTwo}{10.3}
+\newcommand{\MillSimdOneEffBWOneTen}{17.1}
+\newcommand{\MillRegionsFifteen}{49}
+\newcommand{\MillRegionsFortyTwo}{65}
+\newcommand{\MillRegionsOneTen}{97}
+\newcommand{\MillBestThrToksFifteen}{1649}
+\newcommand{\MillBestThrToksFortyTwo}{695}
+\newcommand{\MillBestThrToksOneTen}{85.9}
+\newcommand{\MillBestThrThreadsFifteen}{64}
+\newcommand{\MillBestThrThreadsFortyTwo}{64}
+\newcommand{\MillBestThrThreadsOneTen}{16}
+\newcommand{\MillBestThrSpeedupFifteen}{22.3}
+\newcommand{\MillBestThrSpeedupFortyTwo}{26.3}
+\newcommand{\MillBestThrSpeedupOneTen}{8.7}
+\newcommand{\MillEffAtCoresFifteen}{35\%}
+\newcommand{\MillEffAtCoresFortyTwo}{41\%}
+\newcommand{\MillEffAtCoresOneTen}{10\%}
+\newcommand{\MillEffAtMaxFifteen}{35\%}
+\newcommand{\MillEffAtMaxFortyTwo}{41\%}
+\newcommand{\MillEffAtMaxOneTen}{10\%}
+\newcommand{\MillSimdOneToksFifteen}{123}
+\newcommand{\MillSimdOneToksFortyTwo}{60.2}
+\newcommand{\MillSimdOneToksOneTen}{38.2}
+\newcommand{\MillSimdOneSpeedupFifteen}{1.7}
+\newcommand{\MillSimdOneSpeedupFortyTwo}{2.3}
+\newcommand{\MillSimdOneSpeedupOneTen}{3.9}
+\newcommand{\MillBestSimdToksFifteen}{3176}
+\newcommand{\MillBestSimdToksFortyTwo}{903}
+\newcommand{\MillBestSimdToksOneTen}{87.3}
+\newcommand{\MillBestSimdThreadsFifteen}{32}
+\newcommand{\MillBestSimdThreadsFortyTwo}{64}
+\newcommand{\MillBestSimdThreadsOneTen}{16}
+\newcommand{\MillBestSimdSpeedupFifteen}{43.0}
+\newcommand{\MillBestSimdSpeedupFortyTwo}{34.2}
+\newcommand{\MillBestSimdSpeedupOneTen}{8.8}
+\newcommand{\MillBestCudaToksFifteen}{3030}
+\newcommand{\MillBestCudaToksFortyTwo}{1837}
+\newcommand{\MillBestCudaToksOneTen}{990}
+\newcommand{\MillCudaEffBWFifteen}{189}
+\newcommand{\MillCudaEffBWFortyTwo}{314}
+\newcommand{\MillCudaEffBWOneTen}{443}
+\newcommand{\MillCudaOverSimdBestFifteen}{0.95}
+\newcommand{\MillCudaOverSimdBestFortyTwo}{2.03}
+\newcommand{\MillCudaOverSimdBestOneTen}{11.35}
+\newcommand{\MillSimdOverThrBestFifteen}{1.93}
+\newcommand{\MillSimdOverThrBestFortyTwo}{1.30}
+\newcommand{\MillSimdOverThrBestOneTen}{1.02}
+\newcommand{\MillSimdOverThrOneFifteen}{1.75}
+\newcommand{\MillSimdOverThrOneFortyTwo}{2.30}
+\newcommand{\MillSimdOverThrOneOneTen}{3.86}
+\newcommand{\MillFmeasFifteen}{0.58\%}
+\newcommand{\MillFmeasFortyTwo}{0.41\%}
+\newcommand{\MillFmeasOneTen}{0.33\%}
+\newcommand{\MillMatmulShareFifteen}{95.1\%}
+\newcommand{\MillMatmulShareFortyTwo}{97.0\%}
+\newcommand{\MillMatmulShareOneTen}{97.9\%}
+\newcommand{\MillAttnShareFifteen}{4.3\%}
+\newcommand{\MillAttnShareFortyTwo}{2.6\%}
+\newcommand{\MillAttnShareOneTen}{1.8\%}
+\newcommand{\MillFfitFifteen}{6.74\%}
+\newcommand{\MillFfitFortyTwo}{4.21\%}
+\newcommand{\MillFfitOneTen}{7.05\%}
+\newcommand{\MillFfitCoresFifteen}{6.74\%}
+\newcommand{\MillFfitCoresFortyTwo}{4.21\%}
+\newcommand{\MillFfitCoresOneTen}{7.05\%}
+\newcommand{\MillAmdahlBoundFifteen}{173}
+\newcommand{\MillAmdahlBoundFortyTwo}{245}
+\newcommand{\MillAmdahlBoundOneTen}{300}
+\newcommand{\MillSerialMsOneFifteen}{0.082}
+\newcommand{\MillSerialMsOneFortyTwo}{0.154}
+\newcommand{\MillSerialMsOneOneTen}{0.338}
+\newcommand{\MillSerialMsMaxFifteen}{0.101}
+\newcommand{\MillSerialMsMaxFortyTwo}{0.189}
+\newcommand{\MillSerialMsMaxOneTen}{0.466}
+\newcommand{\MillPredCeilToksFifteen}{3932}
+\newcommand{\MillPredCeilToksFortyTwo}{1438}
+\newcommand{\MillPredCeilToksOneTen}{549}
+\newcommand{\MillPctCeilSimdFifteen}{81\%}
+\newcommand{\MillPctCeilSimdFortyTwo}{63\%}
+\newcommand{\MillPctCeilSimdOneTen}{16\%}
+\newcommand{\MillPctCeilThrFifteen}{42\%}
+\newcommand{\MillPctCeilThrFortyTwo}{48\%}
+\newcommand{\MillPctCeilThrOneTen}{16\%}
+\newcommand{\MillEffBWBestSimdFifteen}{198.5}
+\newcommand{\MillEffBWBestSimdFortyTwo}{154.3}
+\newcommand{\MillEffBWBestSimdOneTen}{39.1}
+\newcommand{\MillEffBWBestThrFifteen}{103.1}
+\newcommand{\MillEffBWBestThrFortyTwo}{118.8}
+\newcommand{\MillEffBWBestThrOneTen}{38.4}
+\newcommand{\MillStreamReadMax}{245.8}
+\newcommand{\MillStreamReadMaxThreads}{64}
+\newcommand{\MillStreamReadOne}{16.0}
+\newcommand{\MillStreamTriadMax}{186.9}
+\newcommand{\MillStreamTriadOne}{23.2}
+\newcommand{\MillCores}{64}
+\newcommand{\MillThreadsMax}{64}
+\newcommand{\MillSmtWays}{1}
+\newcommand{\MillCPUName}{AMD EPYC 7502 32-Core Processor}
+\newcommand{\MillLThree}{16 MB per 4-core CCX, 256 MB total}
+\newcommand{\MillNumaNodes}{8}
+\newcommand{\MillCoresPerNode}{8}
+\newcommand{\MillStreamReadOneNode}{35.3}
+\newcommand{\MillStreamReadOneNodeThreads}{8}
+\newcommand{\MillMemGB}{250}
+\newcommand{\MillCompiler}{g++ 12.2.0}
+\newcommand{\MillClockGHz}{2.50}
+\newcommand{\MillClockAssumed}{user-specified}
+\newcommand{\MillAvxPeakGflops}{5120}
+\newcommand{\MillScalarPeakGflops}{320}
+\newcommand{\MillLThreePerGroupMB}{16}
+\newcommand{\MillCoresPerLThree}{4}
+\newcommand{\MillLThreeFitThreadsFifteen}{16}
+\newcommand{\MillLThreeFitThreadsFortyTwo}{64}
+\newcommand{\MillLThreeFitThreadsOneTen}{never}
+\newcommand{\MillLThreeTotalMB}{256}
+\newcommand{\MillMaxCV}{13.6\%}
+\newcommand{\MillSpinOverCvAtCores}{17.22}
+\newcommand{\MillSyncThreadsAtCores}{64}
+\newcommand{\MillSpinOverCvAtMax}{17.22}
+\newcommand{\MillSyncThreadsMax}{64}
+\newcommand{\MillSyncRegionsFifteen}{49}
+\newcommand{\MillSyncSpinMsMax}{0.61}
+\newcommand{\MillSyncCvMsMax}{10.5}
+\newcommand{\MillSyncSpinUsRegionMax}{12}
+\newcommand{\MillSyncCvUsRegionMax}{215}
+\newcommand{\MillSyncExtraUsRegionMax}{203}
+\newcommand{\MillSyncSpinToksMax}{1634}
+\newcommand{\MillSyncSpinToksMaxLo}{1629}
+\newcommand{\MillSyncSpinToksMaxHi}{1635}
+\newcommand{\MillThrToksAtSyncMaxFifteen}{1649}
+\newcommand{\MillThrToksAtOneFifteen}{70.5}
+\newcommand{\MillThrSpeedupAtOneFifteen}{1.0}
+\newcommand{\MillThrEffAtOneFifteen}{95\%}
+\newcommand{\MillThrEffBWAtOneFifteen}{4.4}
+\newcommand{\MillThrToksAtTwoFifteen}{137}
+\newcommand{\MillThrSpeedupAtTwoFifteen}{1.9}
+\newcommand{\MillThrEffAtTwoFifteen}{93\%}
+\newcommand{\MillThrEffBWAtTwoFifteen}{8.6}
+\newcommand{\MillThrToksAtFourFifteen}{225}
+\newcommand{\MillThrSpeedupAtFourFifteen}{3.0}
+\newcommand{\MillThrEffAtFourFifteen}{76\%}
+\newcommand{\MillThrEffBWAtFourFifteen}{14.1}
+\newcommand{\MillThrToksAtEightFifteen}{250}
+\newcommand{\MillThrSpeedupAtEightFifteen}{3.4}
+\newcommand{\MillThrEffAtEightFifteen}{42\%}
+\newcommand{\MillThrEffBWAtEightFifteen}{15.6}
+\newcommand{\MillThrToksAtSixteenFifteen}{858}
+\newcommand{\MillThrSpeedupAtSixteenFifteen}{11.6}
+\newcommand{\MillThrEffAtSixteenFifteen}{73\%}
+\newcommand{\MillThrEffBWAtSixteenFifteen}{53.6}
+\newcommand{\MillThrToksAtThirtyTwoFifteen}{1551}
+\newcommand{\MillThrSpeedupAtThirtyTwoFifteen}{21.0}
+\newcommand{\MillThrEffAtThirtyTwoFifteen}{66\%}
+\newcommand{\MillThrEffBWAtThirtyTwoFifteen}{96.9}
+\newcommand{\MillThrToksAtSixtyFourFifteen}{1649}
+\newcommand{\MillThrSpeedupAtSixtyFourFifteen}{22.3}
+\newcommand{\MillThrEffAtSixtyFourFifteen}{35\%}
+\newcommand{\MillThrEffBWAtSixtyFourFifteen}{103.1}
+\newcommand{\MillThrToksAtOneFortyTwo}{26.2}
+\newcommand{\MillThrSpeedupAtOneFortyTwo}{1.0}
+\newcommand{\MillThrEffAtOneFortyTwo}{99\%}
+\newcommand{\MillThrEffBWAtOneFortyTwo}{4.5}
+\newcommand{\MillThrToksAtTwoFortyTwo}{51.5}
+\newcommand{\MillThrSpeedupAtTwoFortyTwo}{1.9}
+\newcommand{\MillThrEffAtTwoFortyTwo}{97\%}
+\newcommand{\MillThrEffBWAtTwoFortyTwo}{8.8}
+\newcommand{\MillThrToksAtFourFortyTwo}{102}
+\newcommand{\MillThrSpeedupAtFourFortyTwo}{3.9}
+\newcommand{\MillThrEffAtFourFortyTwo}{96\%}
+\newcommand{\MillThrEffBWAtFourFortyTwo}{17.4}
+\newcommand{\MillThrToksAtEightFortyTwo}{181}
+\newcommand{\MillThrSpeedupAtEightFortyTwo}{6.9}
+\newcommand{\MillThrEffAtEightFortyTwo}{86\%}
+\newcommand{\MillThrEffBWAtEightFortyTwo}{31.0}
+\newcommand{\MillThrToksAtSixteenFortyTwo}{210}
+\newcommand{\MillThrSpeedupAtSixteenFortyTwo}{7.9}
+\newcommand{\MillThrEffAtSixteenFortyTwo}{50\%}
+\newcommand{\MillThrEffBWAtSixteenFortyTwo}{35.8}
+\newcommand{\MillThrToksAtThirtyTwoFortyTwo}{254}
+\newcommand{\MillThrSpeedupAtThirtyTwoFortyTwo}{9.6}
+\newcommand{\MillThrEffAtThirtyTwoFortyTwo}{30\%}
+\newcommand{\MillThrEffBWAtThirtyTwoFortyTwo}{43.4}
+\newcommand{\MillThrToksAtSixtyFourFortyTwo}{695}
+\newcommand{\MillThrSpeedupAtSixtyFourFortyTwo}{26.3}
+\newcommand{\MillThrEffAtSixtyFourFortyTwo}{41\%}
+\newcommand{\MillThrEffBWAtSixtyFourFortyTwo}{118.8}
+\newcommand{\MillThrToksAtOneOneTen}{9.9}
+\newcommand{\MillThrSpeedupAtOneOneTen}{1.0}
+\newcommand{\MillThrEffAtOneOneTen}{100\%}
+\newcommand{\MillThrEffBWAtOneOneTen}{4.4}
+\newcommand{\MillThrToksAtTwoOneTen}{19.4}
+\newcommand{\MillThrSpeedupAtTwoOneTen}{2.0}
+\newcommand{\MillThrEffAtTwoOneTen}{98\%}
+\newcommand{\MillThrEffBWAtTwoOneTen}{8.7}
+\newcommand{\MillThrToksAtFourOneTen}{38.3}
+\newcommand{\MillThrSpeedupAtFourOneTen}{3.9}
+\newcommand{\MillThrEffAtFourOneTen}{97\%}
+\newcommand{\MillThrEffBWAtFourOneTen}{17.1}
+\newcommand{\MillThrToksAtEightOneTen}{69.9}
+\newcommand{\MillThrSpeedupAtEightOneTen}{7.1}
+\newcommand{\MillThrEffAtEightOneTen}{88\%}
+\newcommand{\MillThrEffBWAtEightOneTen}{31.3}
+\newcommand{\MillThrToksAtSixteenOneTen}{85.9}
+\newcommand{\MillThrSpeedupAtSixteenOneTen}{8.7}
+\newcommand{\MillThrEffAtSixteenOneTen}{54\%}
+\newcommand{\MillThrEffBWAtSixteenOneTen}{38.4}
+\newcommand{\MillThrToksAtThirtyTwoOneTen}{78.9}
+\newcommand{\MillThrSpeedupAtThirtyTwoOneTen}{8.0}
+\newcommand{\MillThrEffAtThirtyTwoOneTen}{25\%}
+\newcommand{\MillThrEffBWAtThirtyTwoOneTen}{35.3}
+\newcommand{\MillThrToksAtSixtyFourOneTen}{61.8}
+\newcommand{\MillThrSpeedupAtSixtyFourOneTen}{6.3}
+\newcommand{\MillThrEffAtSixtyFourOneTen}{10\%}
+\newcommand{\MillThrEffBWAtSixtyFourOneTen}{27.6}
+\newcommand{\MillSimdToksAtOneFifteen}{123}
+\newcommand{\MillSimdSpeedupAtOneFifteen}{1.7}
+\newcommand{\MillSimdEffAtOneFifteen}{167\%}
+\newcommand{\MillSimdEffBWAtOneFifteen}{7.7}
+\newcommand{\MillSimdToksAtTwoFifteen}{163}
+\newcommand{\MillSimdSpeedupAtTwoFifteen}{2.2}
+\newcommand{\MillSimdEffAtTwoFifteen}{110\%}
+\newcommand{\MillSimdEffBWAtTwoFifteen}{10.2}
+\newcommand{\MillSimdToksAtFourFifteen}{173}
+\newcommand{\MillSimdSpeedupAtFourFifteen}{2.3}
+\newcommand{\MillSimdEffAtFourFifteen}{59\%}
+\newcommand{\MillSimdEffBWAtFourFifteen}{10.8}
+\newcommand{\MillSimdToksAtEightFifteen}{190}
+\newcommand{\MillSimdSpeedupAtEightFifteen}{2.6}
+\newcommand{\MillSimdEffAtEightFifteen}{32\%}
+\newcommand{\MillSimdEffBWAtEightFifteen}{11.9}
+\newcommand{\MillSimdToksAtSixteenFifteen}{789}
+\newcommand{\MillSimdSpeedupAtSixteenFifteen}{10.7}
+\newcommand{\MillSimdEffAtSixteenFifteen}{67\%}
+\newcommand{\MillSimdEffBWAtSixteenFifteen}{49.3}
+\newcommand{\MillSimdToksAtThirtyTwoFifteen}{3176}
+\newcommand{\MillSimdSpeedupAtThirtyTwoFifteen}{43.0}
+\newcommand{\MillSimdEffAtThirtyTwoFifteen}{134\%}
+\newcommand{\MillSimdEffBWAtThirtyTwoFifteen}{198.5}
+\newcommand{\MillSimdToksAtSixtyFourFifteen}{2230}
+\newcommand{\MillSimdSpeedupAtSixtyFourFifteen}{30.2}
+\newcommand{\MillSimdEffAtSixtyFourFifteen}{47\%}
+\newcommand{\MillSimdEffBWAtSixtyFourFifteen}{139.4}
+\newcommand{\MillSimdToksAtOneFortyTwo}{60.2}
+\newcommand{\MillSimdSpeedupAtOneFortyTwo}{2.3}
+\newcommand{\MillSimdEffAtOneFortyTwo}{228\%}
+\newcommand{\MillSimdEffBWAtOneFortyTwo}{10.3}
+\newcommand{\MillSimdToksAtTwoFortyTwo}{74.6}
+\newcommand{\MillSimdSpeedupAtTwoFortyTwo}{2.8}
+\newcommand{\MillSimdEffAtTwoFortyTwo}{141\%}
+\newcommand{\MillSimdEffBWAtTwoFortyTwo}{12.7}
+\newcommand{\MillSimdToksAtFourFortyTwo}{79.7}
+\newcommand{\MillSimdSpeedupAtFourFortyTwo}{3.0}
+\newcommand{\MillSimdEffAtFourFortyTwo}{75\%}
+\newcommand{\MillSimdEffBWAtFourFortyTwo}{13.6}
+\newcommand{\MillSimdToksAtEightFortyTwo}{85.5}
+\newcommand{\MillSimdSpeedupAtEightFortyTwo}{3.2}
+\newcommand{\MillSimdEffAtEightFortyTwo}{40\%}
+\newcommand{\MillSimdEffBWAtEightFortyTwo}{14.6}
+\newcommand{\MillSimdToksAtSixteenFortyTwo}{130}
+\newcommand{\MillSimdSpeedupAtSixteenFortyTwo}{4.9}
+\newcommand{\MillSimdEffAtSixteenFortyTwo}{31\%}
+\newcommand{\MillSimdEffBWAtSixteenFortyTwo}{22.2}
+\newcommand{\MillSimdToksAtThirtyTwoFortyTwo}{211}
+\newcommand{\MillSimdSpeedupAtThirtyTwoFortyTwo}{8.0}
+\newcommand{\MillSimdEffAtThirtyTwoFortyTwo}{25\%}
+\newcommand{\MillSimdEffBWAtThirtyTwoFortyTwo}{36.1}
+\newcommand{\MillSimdToksAtSixtyFourFortyTwo}{903}
+\newcommand{\MillSimdSpeedupAtSixtyFourFortyTwo}{34.2}
+\newcommand{\MillSimdEffAtSixtyFourFortyTwo}{53\%}
+\newcommand{\MillSimdEffBWAtSixtyFourFortyTwo}{154.3}
+\newcommand{\MillSimdToksAtOneOneTen}{38.2}
+\newcommand{\MillSimdSpeedupAtOneOneTen}{3.9}
+\newcommand{\MillSimdEffAtOneOneTen}{386\%}
+\newcommand{\MillSimdEffBWAtOneOneTen}{17.1}
+\newcommand{\MillSimdToksAtTwoOneTen}{68.8}
+\newcommand{\MillSimdSpeedupAtTwoOneTen}{7.0}
+\newcommand{\MillSimdEffAtTwoOneTen}{348\%}
+\newcommand{\MillSimdEffBWAtTwoOneTen}{30.8}
+\newcommand{\MillSimdToksAtFourOneTen}{74.9}
+\newcommand{\MillSimdSpeedupAtFourOneTen}{7.6}
+\newcommand{\MillSimdEffAtFourOneTen}{190\%}
+\newcommand{\MillSimdEffBWAtFourOneTen}{33.5}
+\newcommand{\MillSimdToksAtEightOneTen}{73.9}
+\newcommand{\MillSimdSpeedupAtEightOneTen}{7.5}
+\newcommand{\MillSimdEffAtEightOneTen}{94\%}
+\newcommand{\MillSimdEffBWAtEightOneTen}{33.1}
+\newcommand{\MillSimdToksAtSixteenOneTen}{87.3}
+\newcommand{\MillSimdSpeedupAtSixteenOneTen}{8.8}
+\newcommand{\MillSimdEffAtSixteenOneTen}{55\%}
+\newcommand{\MillSimdEffBWAtSixteenOneTen}{39.1}
+\newcommand{\MillSimdToksAtThirtyTwoOneTen}{79.9}
+\newcommand{\MillSimdSpeedupAtThirtyTwoOneTen}{8.1}
+\newcommand{\MillSimdEffAtThirtyTwoOneTen}{25\%}
+\newcommand{\MillSimdEffBWAtThirtyTwoOneTen}{35.8}
+\newcommand{\MillSimdToksAtSixtyFourOneTen}{64.1}
+\newcommand{\MillSimdSpeedupAtSixtyFourOneTen}{6.5}
+\newcommand{\MillSimdEffAtSixtyFourOneTen}{10\%}
+\newcommand{\MillSimdEffBWAtSixtyFourOneTen}{28.7}
+\newcommand{\MillModelErrNodeThrFifteen}{117\%}
+\newcommand{\MillModelRatioMaxThrFifteen}{2.0}
+\newcommand{\MillModelErrNodeThrFortyTwo}{13\%}
+\newcommand{\MillModelRatioMaxThrFortyTwo}{1.9}
+\newcommand{\MillModelErrNodeThrOneTen}{11\%}
+\newcommand{\MillModelRatioMaxThrOneTen}{8.5}
+\newcommand{\MillModelErrNodeSimdFifteen}{196\%}
+\newcommand{\MillModelRatioMaxSimdFifteen}{1.8}
+\newcommand{\MillModelErrNodeSimdFortyTwo}{165\%}
+\newcommand{\MillModelRatioMaxSimdFortyTwo}{1.6}
+\newcommand{\MillModelErrNodeSimdOneTen}{8\%}
+\newcommand{\MillModelRatioMaxSimdOneTen}{8.6}

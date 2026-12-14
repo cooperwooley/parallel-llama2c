@@ -119,6 +119,10 @@
 %   \DeskSmtWays: hardware threads per core
 %   \DeskCPUName: CPU model name
 %   \DeskLThree: L3 cache size
+%   \DeskNumaNodes: NUMA nodes (lscpu)
+%   \DeskCoresPerNode: physical cores per NUMA node
+%   \DeskStreamReadOneNode: STREAM read best, GB/s, at the largest measured thread count that fits in one NUMA node ('--' on single-node platforms)
+%   \DeskStreamReadOneNodeThreads: thread count used for StreamReadOneNode
 %   \DeskMemGB: installed memory, GB (free -g)
 %   \DeskCompiler: compiler and version
 %   \DeskClockGHz: clock used for the compute roof, GHz
@@ -140,6 +144,287 @@
 %   \DeskSyncSpinToksMaxLo: slowest spin run (15M, sync sweep) at SyncThreadsMax
 %   \DeskSyncSpinToksMaxHi: fastest spin run (15M, sync sweep) at SyncThreadsMax
 %   \DeskThrToksAtSyncMaxFifteen: E1 thr tok/s (15M) at SyncThreadsMax, for comparison with the sync sweep
+%   \DeskThrToksAtOneFifteen: thr tok/s at 1 threads (15M)
+%   \DeskThrSpeedupAtOneFifteen: thr speedup over seq at 1 threads (15M)
+%   \DeskThrEffAtOneFifteen: thr speedup over seq / p at 1 threads (15M)
+%   \DeskThrEffBWAtOneFifteen: thr effective bandwidth at 1 threads, GB/s (15M)
+%   \DeskThrToksAtTwoFifteen: thr tok/s at 2 threads (15M)
+%   \DeskThrSpeedupAtTwoFifteen: thr speedup over seq at 2 threads (15M)
+%   \DeskThrEffAtTwoFifteen: thr speedup over seq / p at 2 threads (15M)
+%   \DeskThrEffBWAtTwoFifteen: thr effective bandwidth at 2 threads, GB/s (15M)
+%   \DeskThrToksAtThreeFifteen: thr tok/s at 3 threads (15M)
+%   \DeskThrSpeedupAtThreeFifteen: thr speedup over seq at 3 threads (15M)
+%   \DeskThrEffAtThreeFifteen: thr speedup over seq / p at 3 threads (15M)
+%   \DeskThrEffBWAtThreeFifteen: thr effective bandwidth at 3 threads, GB/s (15M)
+%   \DeskThrToksAtFourFifteen: thr tok/s at 4 threads (15M)
+%   \DeskThrSpeedupAtFourFifteen: thr speedup over seq at 4 threads (15M)
+%   \DeskThrEffAtFourFifteen: thr speedup over seq / p at 4 threads (15M)
+%   \DeskThrEffBWAtFourFifteen: thr effective bandwidth at 4 threads, GB/s (15M)
+%   \DeskThrToksAtSixFifteen: thr tok/s at 6 threads (15M)
+%   \DeskThrSpeedupAtSixFifteen: thr speedup over seq at 6 threads (15M)
+%   \DeskThrEffAtSixFifteen: thr speedup over seq / p at 6 threads (15M)
+%   \DeskThrEffBWAtSixFifteen: thr effective bandwidth at 6 threads, GB/s (15M)
+%   \DeskThrToksAtEightFifteen: thr tok/s at 8 threads (15M)
+%   \DeskThrSpeedupAtEightFifteen: thr speedup over seq at 8 threads (15M)
+%   \DeskThrEffAtEightFifteen: thr speedup over seq / p at 8 threads (15M)
+%   \DeskThrEffBWAtEightFifteen: thr effective bandwidth at 8 threads, GB/s (15M)
+%   \DeskThrToksAtTwelveFifteen: thr tok/s at 12 threads (15M)
+%   \DeskThrSpeedupAtTwelveFifteen: thr speedup over seq at 12 threads (15M)
+%   \DeskThrEffAtTwelveFifteen: thr speedup over seq / p at 12 threads (15M)
+%   \DeskThrEffBWAtTwelveFifteen: thr effective bandwidth at 12 threads, GB/s (15M)
+%   \DeskThrToksAtOneFortyTwo: thr tok/s at 1 threads (42M)
+%   \DeskThrSpeedupAtOneFortyTwo: thr speedup over seq at 1 threads (42M)
+%   \DeskThrEffAtOneFortyTwo: thr speedup over seq / p at 1 threads (42M)
+%   \DeskThrEffBWAtOneFortyTwo: thr effective bandwidth at 1 threads, GB/s (42M)
+%   \DeskThrToksAtTwoFortyTwo: thr tok/s at 2 threads (42M)
+%   \DeskThrSpeedupAtTwoFortyTwo: thr speedup over seq at 2 threads (42M)
+%   \DeskThrEffAtTwoFortyTwo: thr speedup over seq / p at 2 threads (42M)
+%   \DeskThrEffBWAtTwoFortyTwo: thr effective bandwidth at 2 threads, GB/s (42M)
+%   \DeskThrToksAtThreeFortyTwo: thr tok/s at 3 threads (42M)
+%   \DeskThrSpeedupAtThreeFortyTwo: thr speedup over seq at 3 threads (42M)
+%   \DeskThrEffAtThreeFortyTwo: thr speedup over seq / p at 3 threads (42M)
+%   \DeskThrEffBWAtThreeFortyTwo: thr effective bandwidth at 3 threads, GB/s (42M)
+%   \DeskThrToksAtFourFortyTwo: thr tok/s at 4 threads (42M)
+%   \DeskThrSpeedupAtFourFortyTwo: thr speedup over seq at 4 threads (42M)
+%   \DeskThrEffAtFourFortyTwo: thr speedup over seq / p at 4 threads (42M)
+%   \DeskThrEffBWAtFourFortyTwo: thr effective bandwidth at 4 threads, GB/s (42M)
+%   \DeskThrToksAtSixFortyTwo: thr tok/s at 6 threads (42M)
+%   \DeskThrSpeedupAtSixFortyTwo: thr speedup over seq at 6 threads (42M)
+%   \DeskThrEffAtSixFortyTwo: thr speedup over seq / p at 6 threads (42M)
+%   \DeskThrEffBWAtSixFortyTwo: thr effective bandwidth at 6 threads, GB/s (42M)
+%   \DeskThrToksAtEightFortyTwo: thr tok/s at 8 threads (42M)
+%   \DeskThrSpeedupAtEightFortyTwo: thr speedup over seq at 8 threads (42M)
+%   \DeskThrEffAtEightFortyTwo: thr speedup over seq / p at 8 threads (42M)
+%   \DeskThrEffBWAtEightFortyTwo: thr effective bandwidth at 8 threads, GB/s (42M)
+%   \DeskThrToksAtTwelveFortyTwo: thr tok/s at 12 threads (42M)
+%   \DeskThrSpeedupAtTwelveFortyTwo: thr speedup over seq at 12 threads (42M)
+%   \DeskThrEffAtTwelveFortyTwo: thr speedup over seq / p at 12 threads (42M)
+%   \DeskThrEffBWAtTwelveFortyTwo: thr effective bandwidth at 12 threads, GB/s (42M)
+%   \DeskThrToksAtOneOneTen: thr tok/s at 1 threads (110M)
+%   \DeskThrSpeedupAtOneOneTen: thr speedup over seq at 1 threads (110M)
+%   \DeskThrEffAtOneOneTen: thr speedup over seq / p at 1 threads (110M)
+%   \DeskThrEffBWAtOneOneTen: thr effective bandwidth at 1 threads, GB/s (110M)
+%   \DeskThrToksAtTwoOneTen: thr tok/s at 2 threads (110M)
+%   \DeskThrSpeedupAtTwoOneTen: thr speedup over seq at 2 threads (110M)
+%   \DeskThrEffAtTwoOneTen: thr speedup over seq / p at 2 threads (110M)
+%   \DeskThrEffBWAtTwoOneTen: thr effective bandwidth at 2 threads, GB/s (110M)
+%   \DeskThrToksAtThreeOneTen: thr tok/s at 3 threads (110M)
+%   \DeskThrSpeedupAtThreeOneTen: thr speedup over seq at 3 threads (110M)
+%   \DeskThrEffAtThreeOneTen: thr speedup over seq / p at 3 threads (110M)
+%   \DeskThrEffBWAtThreeOneTen: thr effective bandwidth at 3 threads, GB/s (110M)
+%   \DeskThrToksAtFourOneTen: thr tok/s at 4 threads (110M)
+%   \DeskThrSpeedupAtFourOneTen: thr speedup over seq at 4 threads (110M)
+%   \DeskThrEffAtFourOneTen: thr speedup over seq / p at 4 threads (110M)
+%   \DeskThrEffBWAtFourOneTen: thr effective bandwidth at 4 threads, GB/s (110M)
+%   \DeskThrToksAtSixOneTen: thr tok/s at 6 threads (110M)
+%   \DeskThrSpeedupAtSixOneTen: thr speedup over seq at 6 threads (110M)
+%   \DeskThrEffAtSixOneTen: thr speedup over seq / p at 6 threads (110M)
+%   \DeskThrEffBWAtSixOneTen: thr effective bandwidth at 6 threads, GB/s (110M)
+%   \DeskThrToksAtEightOneTen: thr tok/s at 8 threads (110M)
+%   \DeskThrSpeedupAtEightOneTen: thr speedup over seq at 8 threads (110M)
+%   \DeskThrEffAtEightOneTen: thr speedup over seq / p at 8 threads (110M)
+%   \DeskThrEffBWAtEightOneTen: thr effective bandwidth at 8 threads, GB/s (110M)
+%   \DeskThrToksAtTwelveOneTen: thr tok/s at 12 threads (110M)
+%   \DeskThrSpeedupAtTwelveOneTen: thr speedup over seq at 12 threads (110M)
+%   \DeskThrEffAtTwelveOneTen: thr speedup over seq / p at 12 threads (110M)
+%   \DeskThrEffBWAtTwelveOneTen: thr effective bandwidth at 12 threads, GB/s (110M)
+%   \DeskSimdToksAtOneFifteen: simd tok/s at 1 threads (15M)
+%   \DeskSimdSpeedupAtOneFifteen: simd speedup over seq at 1 threads (15M)
+%   \DeskSimdEffAtOneFifteen: simd speedup over seq / p at 1 threads (15M)
+%   \DeskSimdEffBWAtOneFifteen: simd effective bandwidth at 1 threads, GB/s (15M)
+%   \DeskSimdToksAtTwoFifteen: simd tok/s at 2 threads (15M)
+%   \DeskSimdSpeedupAtTwoFifteen: simd speedup over seq at 2 threads (15M)
+%   \DeskSimdEffAtTwoFifteen: simd speedup over seq / p at 2 threads (15M)
+%   \DeskSimdEffBWAtTwoFifteen: simd effective bandwidth at 2 threads, GB/s (15M)
+%   \DeskSimdToksAtThreeFifteen: simd tok/s at 3 threads (15M)
+%   \DeskSimdSpeedupAtThreeFifteen: simd speedup over seq at 3 threads (15M)
+%   \DeskSimdEffAtThreeFifteen: simd speedup over seq / p at 3 threads (15M)
+%   \DeskSimdEffBWAtThreeFifteen: simd effective bandwidth at 3 threads, GB/s (15M)
+%   \DeskSimdToksAtFourFifteen: simd tok/s at 4 threads (15M)
+%   \DeskSimdSpeedupAtFourFifteen: simd speedup over seq at 4 threads (15M)
+%   \DeskSimdEffAtFourFifteen: simd speedup over seq / p at 4 threads (15M)
+%   \DeskSimdEffBWAtFourFifteen: simd effective bandwidth at 4 threads, GB/s (15M)
+%   \DeskSimdToksAtSixFifteen: simd tok/s at 6 threads (15M)
+%   \DeskSimdSpeedupAtSixFifteen: simd speedup over seq at 6 threads (15M)
+%   \DeskSimdEffAtSixFifteen: simd speedup over seq / p at 6 threads (15M)
+%   \DeskSimdEffBWAtSixFifteen: simd effective bandwidth at 6 threads, GB/s (15M)
+%   \DeskSimdToksAtEightFifteen: simd tok/s at 8 threads (15M)
+%   \DeskSimdSpeedupAtEightFifteen: simd speedup over seq at 8 threads (15M)
+%   \DeskSimdEffAtEightFifteen: simd speedup over seq / p at 8 threads (15M)
+%   \DeskSimdEffBWAtEightFifteen: simd effective bandwidth at 8 threads, GB/s (15M)
+%   \DeskSimdToksAtTwelveFifteen: simd tok/s at 12 threads (15M)
+%   \DeskSimdSpeedupAtTwelveFifteen: simd speedup over seq at 12 threads (15M)
+%   \DeskSimdEffAtTwelveFifteen: simd speedup over seq / p at 12 threads (15M)
+%   \DeskSimdEffBWAtTwelveFifteen: simd effective bandwidth at 12 threads, GB/s (15M)
+%   \DeskSimdToksAtOneFortyTwo: simd tok/s at 1 threads (42M)
+%   \DeskSimdSpeedupAtOneFortyTwo: simd speedup over seq at 1 threads (42M)
+%   \DeskSimdEffAtOneFortyTwo: simd speedup over seq / p at 1 threads (42M)
+%   \DeskSimdEffBWAtOneFortyTwo: simd effective bandwidth at 1 threads, GB/s (42M)
+%   \DeskSimdToksAtTwoFortyTwo: simd tok/s at 2 threads (42M)
+%   \DeskSimdSpeedupAtTwoFortyTwo: simd speedup over seq at 2 threads (42M)
+%   \DeskSimdEffAtTwoFortyTwo: simd speedup over seq / p at 2 threads (42M)
+%   \DeskSimdEffBWAtTwoFortyTwo: simd effective bandwidth at 2 threads, GB/s (42M)
+%   \DeskSimdToksAtThreeFortyTwo: simd tok/s at 3 threads (42M)
+%   \DeskSimdSpeedupAtThreeFortyTwo: simd speedup over seq at 3 threads (42M)
+%   \DeskSimdEffAtThreeFortyTwo: simd speedup over seq / p at 3 threads (42M)
+%   \DeskSimdEffBWAtThreeFortyTwo: simd effective bandwidth at 3 threads, GB/s (42M)
+%   \DeskSimdToksAtFourFortyTwo: simd tok/s at 4 threads (42M)
+%   \DeskSimdSpeedupAtFourFortyTwo: simd speedup over seq at 4 threads (42M)
+%   \DeskSimdEffAtFourFortyTwo: simd speedup over seq / p at 4 threads (42M)
+%   \DeskSimdEffBWAtFourFortyTwo: simd effective bandwidth at 4 threads, GB/s (42M)
+%   \DeskSimdToksAtSixFortyTwo: simd tok/s at 6 threads (42M)
+%   \DeskSimdSpeedupAtSixFortyTwo: simd speedup over seq at 6 threads (42M)
+%   \DeskSimdEffAtSixFortyTwo: simd speedup over seq / p at 6 threads (42M)
+%   \DeskSimdEffBWAtSixFortyTwo: simd effective bandwidth at 6 threads, GB/s (42M)
+%   \DeskSimdToksAtEightFortyTwo: simd tok/s at 8 threads (42M)
+%   \DeskSimdSpeedupAtEightFortyTwo: simd speedup over seq at 8 threads (42M)
+%   \DeskSimdEffAtEightFortyTwo: simd speedup over seq / p at 8 threads (42M)
+%   \DeskSimdEffBWAtEightFortyTwo: simd effective bandwidth at 8 threads, GB/s (42M)
+%   \DeskSimdToksAtTwelveFortyTwo: simd tok/s at 12 threads (42M)
+%   \DeskSimdSpeedupAtTwelveFortyTwo: simd speedup over seq at 12 threads (42M)
+%   \DeskSimdEffAtTwelveFortyTwo: simd speedup over seq / p at 12 threads (42M)
+%   \DeskSimdEffBWAtTwelveFortyTwo: simd effective bandwidth at 12 threads, GB/s (42M)
+%   \DeskSimdToksAtOneOneTen: simd tok/s at 1 threads (110M)
+%   \DeskSimdSpeedupAtOneOneTen: simd speedup over seq at 1 threads (110M)
+%   \DeskSimdEffAtOneOneTen: simd speedup over seq / p at 1 threads (110M)
+%   \DeskSimdEffBWAtOneOneTen: simd effective bandwidth at 1 threads, GB/s (110M)
+%   \DeskSimdToksAtTwoOneTen: simd tok/s at 2 threads (110M)
+%   \DeskSimdSpeedupAtTwoOneTen: simd speedup over seq at 2 threads (110M)
+%   \DeskSimdEffAtTwoOneTen: simd speedup over seq / p at 2 threads (110M)
+%   \DeskSimdEffBWAtTwoOneTen: simd effective bandwidth at 2 threads, GB/s (110M)
+%   \DeskSimdToksAtThreeOneTen: simd tok/s at 3 threads (110M)
+%   \DeskSimdSpeedupAtThreeOneTen: simd speedup over seq at 3 threads (110M)
+%   \DeskSimdEffAtThreeOneTen: simd speedup over seq / p at 3 threads (110M)
+%   \DeskSimdEffBWAtThreeOneTen: simd effective bandwidth at 3 threads, GB/s (110M)
+%   \DeskSimdToksAtFourOneTen: simd tok/s at 4 threads (110M)
+%   \DeskSimdSpeedupAtFourOneTen: simd speedup over seq at 4 threads (110M)
+%   \DeskSimdEffAtFourOneTen: simd speedup over seq / p at 4 threads (110M)
+%   \DeskSimdEffBWAtFourOneTen: simd effective bandwidth at 4 threads, GB/s (110M)
+%   \DeskSimdToksAtSixOneTen: simd tok/s at 6 threads (110M)
+%   \DeskSimdSpeedupAtSixOneTen: simd speedup over seq at 6 threads (110M)
+%   \DeskSimdEffAtSixOneTen: simd speedup over seq / p at 6 threads (110M)
+%   \DeskSimdEffBWAtSixOneTen: simd effective bandwidth at 6 threads, GB/s (110M)
+%   \DeskSimdToksAtEightOneTen: simd tok/s at 8 threads (110M)
+%   \DeskSimdSpeedupAtEightOneTen: simd speedup over seq at 8 threads (110M)
+%   \DeskSimdEffAtEightOneTen: simd speedup over seq / p at 8 threads (110M)
+%   \DeskSimdEffBWAtEightOneTen: simd effective bandwidth at 8 threads, GB/s (110M)
+%   \DeskSimdToksAtTwelveOneTen: simd tok/s at 12 threads (110M)
+%   \DeskSimdSpeedupAtTwelveOneTen: simd speedup over seq at 12 threads (110M)
+%   \DeskSimdEffAtTwelveOneTen: simd speedup over seq / p at 12 threads (110M)
+%   \DeskSimdEffBWAtTwelveOneTen: simd effective bandwidth at 12 threads, GB/s (110M)
+%   \DeskModelErrNodeThrFifteen: max |model/measured - 1| for p <= cores per NUMA node, thr (15M)
+%   \DeskModelRatioMaxThrFifteen: model / measured at the max thread count, thr (15M)
+%   \DeskModelErrNodeThrFortyTwo: max |model/measured - 1| for p <= cores per NUMA node, thr (42M)
+%   \DeskModelRatioMaxThrFortyTwo: model / measured at the max thread count, thr (42M)
+%   \DeskModelErrNodeThrOneTen: max |model/measured - 1| for p <= cores per NUMA node, thr (110M)
+%   \DeskModelRatioMaxThrOneTen: model / measured at the max thread count, thr (110M)
+%   \DeskModelErrNodeSimdFifteen: max |model/measured - 1| for p <= cores per NUMA node, simd (15M)
+%   \DeskModelRatioMaxSimdFifteen: model / measured at the max thread count, simd (15M)
+%   \DeskModelErrNodeSimdFortyTwo: max |model/measured - 1| for p <= cores per NUMA node, simd (42M)
+%   \DeskModelRatioMaxSimdFortyTwo: model / measured at the max thread count, simd (42M)
+%   \DeskModelErrNodeSimdOneTen: max |model/measured - 1| for p <= cores per NUMA node, simd (110M)
+%   \DeskModelRatioMaxSimdOneTen: model / measured at the max thread count, simd (110M)
+%   \DeskNumaThreadsMax: largest thread count measured in E6
+%   \DeskNumaThrSpreadAtCores: E6 thr: largest (max/min - 1) over placements at the physical-core count, over models
+%   \DeskNumaThrMmapToksFifteen: E6 thr tok/s, mmap placement, at NumaThreadsMax (15M)
+%   \DeskNumaThrMmapToksFortyTwo: E6 thr tok/s, mmap placement, at NumaThreadsMax (42M)
+%   \DeskNumaThrMmapToksOneTen: E6 thr tok/s, mmap placement, at NumaThreadsMax (110M)
+%   \DeskNumaBestThrMmapToksFifteen: E6 best thr tok/s over threads, mmap placement (15M)
+%   \DeskNumaBestThrMmapToksFortyTwo: E6 best thr tok/s over threads, mmap placement (42M)
+%   \DeskNumaBestThrMmapToksOneTen: E6 best thr tok/s over threads, mmap placement (110M)
+%   \DeskNumaBestThrMmapThreadsFifteen: thread count of the best E6 thr run, mmap placement (15M)
+%   \DeskNumaBestThrMmapThreadsFortyTwo: thread count of the best E6 thr run, mmap placement (42M)
+%   \DeskNumaBestThrMmapThreadsOneTen: thread count of the best E6 thr run, mmap placement (110M)
+%   \DeskNumaThrInterleaveToksFifteen: E6 thr tok/s, interleave placement, at NumaThreadsMax (15M)
+%   \DeskNumaThrInterleaveToksFortyTwo: E6 thr tok/s, interleave placement, at NumaThreadsMax (42M)
+%   \DeskNumaThrInterleaveToksOneTen: E6 thr tok/s, interleave placement, at NumaThreadsMax (110M)
+%   \DeskNumaBestThrInterleaveToksFifteen: E6 best thr tok/s over threads, interleave placement (15M)
+%   \DeskNumaBestThrInterleaveToksFortyTwo: E6 best thr tok/s over threads, interleave placement (42M)
+%   \DeskNumaBestThrInterleaveToksOneTen: E6 best thr tok/s over threads, interleave placement (110M)
+%   \DeskNumaBestThrInterleaveThreadsFifteen: thread count of the best E6 thr run, interleave placement (15M)
+%   \DeskNumaBestThrInterleaveThreadsFortyTwo: thread count of the best E6 thr run, interleave placement (42M)
+%   \DeskNumaBestThrInterleaveThreadsOneTen: thread count of the best E6 thr run, interleave placement (110M)
+%   \DeskNumaThrFirstTouchToksFifteen: E6 thr tok/s, first-touch placement, at NumaThreadsMax (15M)
+%   \DeskNumaThrFirstTouchToksFortyTwo: E6 thr tok/s, first-touch placement, at NumaThreadsMax (42M)
+%   \DeskNumaThrFirstTouchToksOneTen: E6 thr tok/s, first-touch placement, at NumaThreadsMax (110M)
+%   \DeskNumaBestThrFirstTouchToksFifteen: E6 best thr tok/s over threads, first-touch placement (15M)
+%   \DeskNumaBestThrFirstTouchToksFortyTwo: E6 best thr tok/s over threads, first-touch placement (42M)
+%   \DeskNumaBestThrFirstTouchToksOneTen: E6 best thr tok/s over threads, first-touch placement (110M)
+%   \DeskNumaBestThrFirstTouchThreadsFifteen: thread count of the best E6 thr run, first-touch placement (15M)
+%   \DeskNumaBestThrFirstTouchThreadsFortyTwo: thread count of the best E6 thr run, first-touch placement (42M)
+%   \DeskNumaBestThrFirstTouchThreadsOneTen: thread count of the best E6 thr run, first-touch placement (110M)
+%   \DeskNumaThrFirstTouchOverMmapFifteen: E6 thr tok/s, first-touch / mmap, at NumaThreadsMax (15M)
+%   \DeskNumaThrFirstTouchOverMmapFortyTwo: E6 thr tok/s, first-touch / mmap, at NumaThreadsMax (42M)
+%   \DeskNumaThrFirstTouchOverMmapOneTen: E6 thr tok/s, first-touch / mmap, at NumaThreadsMax (110M)
+%   \DeskNumaThrInterleaveOverMmapFifteen: E6 thr tok/s, interleave / mmap, at NumaThreadsMax (15M)
+%   \DeskNumaThrInterleaveOverMmapFortyTwo: E6 thr tok/s, interleave / mmap, at NumaThreadsMax (42M)
+%   \DeskNumaThrInterleaveOverMmapOneTen: E6 thr tok/s, interleave / mmap, at NumaThreadsMax (110M)
+%   \DeskNumaSimdMmapToksFifteen: E6 simd tok/s, mmap placement, at NumaThreadsMax (15M)
+%   \DeskNumaSimdMmapToksFortyTwo: E6 simd tok/s, mmap placement, at NumaThreadsMax (42M)
+%   \DeskNumaSimdMmapToksOneTen: E6 simd tok/s, mmap placement, at NumaThreadsMax (110M)
+%   \DeskNumaBestSimdMmapToksFifteen: E6 best simd tok/s over threads, mmap placement (15M)
+%   \DeskNumaBestSimdMmapToksFortyTwo: E6 best simd tok/s over threads, mmap placement (42M)
+%   \DeskNumaBestSimdMmapToksOneTen: E6 best simd tok/s over threads, mmap placement (110M)
+%   \DeskNumaBestSimdMmapThreadsFifteen: thread count of the best E6 simd run, mmap placement (15M)
+%   \DeskNumaBestSimdMmapThreadsFortyTwo: thread count of the best E6 simd run, mmap placement (42M)
+%   \DeskNumaBestSimdMmapThreadsOneTen: thread count of the best E6 simd run, mmap placement (110M)
+%   \DeskNumaSimdInterleaveToksFifteen: E6 simd tok/s, interleave placement, at NumaThreadsMax (15M)
+%   \DeskNumaSimdInterleaveToksFortyTwo: E6 simd tok/s, interleave placement, at NumaThreadsMax (42M)
+%   \DeskNumaSimdInterleaveToksOneTen: E6 simd tok/s, interleave placement, at NumaThreadsMax (110M)
+%   \DeskNumaBestSimdInterleaveToksFifteen: E6 best simd tok/s over threads, interleave placement (15M)
+%   \DeskNumaBestSimdInterleaveToksFortyTwo: E6 best simd tok/s over threads, interleave placement (42M)
+%   \DeskNumaBestSimdInterleaveToksOneTen: E6 best simd tok/s over threads, interleave placement (110M)
+%   \DeskNumaBestSimdInterleaveThreadsFifteen: thread count of the best E6 simd run, interleave placement (15M)
+%   \DeskNumaBestSimdInterleaveThreadsFortyTwo: thread count of the best E6 simd run, interleave placement (42M)
+%   \DeskNumaBestSimdInterleaveThreadsOneTen: thread count of the best E6 simd run, interleave placement (110M)
+%   \DeskNumaSimdFirstTouchToksFifteen: E6 simd tok/s, first-touch placement, at NumaThreadsMax (15M)
+%   \DeskNumaSimdFirstTouchToksFortyTwo: E6 simd tok/s, first-touch placement, at NumaThreadsMax (42M)
+%   \DeskNumaSimdFirstTouchToksOneTen: E6 simd tok/s, first-touch placement, at NumaThreadsMax (110M)
+%   \DeskNumaBestSimdFirstTouchToksFifteen: E6 best simd tok/s over threads, first-touch placement (15M)
+%   \DeskNumaBestSimdFirstTouchToksFortyTwo: E6 best simd tok/s over threads, first-touch placement (42M)
+%   \DeskNumaBestSimdFirstTouchToksOneTen: E6 best simd tok/s over threads, first-touch placement (110M)
+%   \DeskNumaBestSimdFirstTouchThreadsFifteen: thread count of the best E6 simd run, first-touch placement (15M)
+%   \DeskNumaBestSimdFirstTouchThreadsFortyTwo: thread count of the best E6 simd run, first-touch placement (42M)
+%   \DeskNumaBestSimdFirstTouchThreadsOneTen: thread count of the best E6 simd run, first-touch placement (110M)
+%   \DeskNumaSimdFirstTouchOverMmapFifteen: E6 simd tok/s, first-touch / mmap, at NumaThreadsMax (15M)
+%   \DeskNumaSimdFirstTouchOverMmapFortyTwo: E6 simd tok/s, first-touch / mmap, at NumaThreadsMax (42M)
+%   \DeskNumaSimdFirstTouchOverMmapOneTen: E6 simd tok/s, first-touch / mmap, at NumaThreadsMax (110M)
+%   \DeskNumaSimdInterleaveOverMmapFifteen: E6 simd tok/s, interleave / mmap, at NumaThreadsMax (15M)
+%   \DeskNumaSimdInterleaveOverMmapFortyTwo: E6 simd tok/s, interleave / mmap, at NumaThreadsMax (42M)
+%   \DeskNumaSimdInterleaveOverMmapOneTen: E6 simd tok/s, interleave / mmap, at NumaThreadsMax (110M)
+%   \DeskNumaCeilToksFifteen: E6 ceiling (STREAM read at NumaThreadsMax / bytes per token), tok/s (15M)
+%   \DeskNumaCeilToksFortyTwo: E6 ceiling (STREAM read at NumaThreadsMax / bytes per token), tok/s (42M)
+%   \DeskNumaCeilToksOneTen: E6 ceiling (STREAM read at NumaThreadsMax / bytes per token), tok/s (110M)
+%   \DeskNumaEffBWBestFirstTouchSimdFifteen: effective GB/s of the best E6 first-touch simd run (15M)
+%   \DeskNumaEffBWBestFirstTouchSimdFortyTwo: effective GB/s of the best E6 first-touch simd run (42M)
+%   \DeskNumaEffBWBestFirstTouchSimdOneTen: effective GB/s of the best E6 first-touch simd run (110M)
+%   \DeskNumaPctCeilBestFirstTouchSimdFifteen: best E6 first-touch simd as % of the E6 ceiling at its thread count (15M)
+%   \DeskNumaPctCeilBestFirstTouchSimdFortyTwo: best E6 first-touch simd as % of the E6 ceiling at its thread count (42M)
+%   \DeskNumaPctCeilBestFirstTouchSimdOneTen: best E6 first-touch simd as % of the E6 ceiling at its thread count (110M)
+%   \DeskNumaMmapTopNodePctFifteen: E6 mmap: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (15M)
+%   \DeskNumaMmapTopNodePctFortyTwo: E6 mmap: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (42M)
+%   \DeskNumaMmapTopNodePctOneTen: E6 mmap: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (110M)
+%   \DeskNumaMmapTopNodeFifteen: E6 mmap: id of the most-loaded NUMA node (15M)
+%   \DeskNumaMmapTopNodeFortyTwo: E6 mmap: id of the most-loaded NUMA node (42M)
+%   \DeskNumaMmapTopNodeOneTen: E6 mmap: id of the most-loaded NUMA node (110M)
+%   \DeskNumaInterleaveTopNodePctFifteen: E6 interleave: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (15M)
+%   \DeskNumaInterleaveTopNodePctFortyTwo: E6 interleave: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (42M)
+%   \DeskNumaInterleaveTopNodePctOneTen: E6 interleave: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (110M)
+%   \DeskNumaInterleaveTopNodeFifteen: E6 interleave: id of the most-loaded NUMA node (15M)
+%   \DeskNumaInterleaveTopNodeFortyTwo: E6 interleave: id of the most-loaded NUMA node (42M)
+%   \DeskNumaInterleaveTopNodeOneTen: E6 interleave: id of the most-loaded NUMA node (110M)
+%   \DeskNumaFirstTouchTopNodePctFifteen: E6 first-touch: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (15M)
+%   \DeskNumaFirstTouchTopNodePctFortyTwo: E6 first-touch: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (42M)
+%   \DeskNumaFirstTouchTopNodePctOneTen: E6 first-touch: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (110M)
+%   \DeskNumaFirstTouchTopNodeFifteen: E6 first-touch: id of the most-loaded NUMA node (15M)
+%   \DeskNumaFirstTouchTopNodeFortyTwo: E6 first-touch: id of the most-loaded NUMA node (42M)
+%   \DeskNumaFirstTouchTopNodeOneTen: E6 first-touch: id of the most-loaded NUMA node (110M)
+%   \DeskNumaFirstTouchNodesFifteen: E6 first-touch: number of NUMA nodes holding weight pages (15M)
+%   \DeskNumaFirstTouchNodesFortyTwo: E6 first-touch: number of NUMA nodes holding weight pages (42M)
+%   \DeskNumaFirstTouchNodesOneTen: E6 first-touch: number of NUMA nodes holding weight pages (110M)
+%   \DeskNumaMmapNodesFifteen: E6 mmap: number of NUMA nodes holding weight pages (15M)
+%   \DeskNumaMmapNodesFortyTwo: E6 mmap: number of NUMA nodes holding weight pages (42M)
+%   \DeskNumaMmapNodesOneTen: E6 mmap: number of NUMA nodes holding weight pages (110M)
 
 \newcommand{\DeskParamsFifteen}{15.2}
 \newcommand{\DeskParamsFortyTwo}{41.7}
@@ -259,6 +544,10 @@
 \newcommand{\DeskSmtWays}{2}
 \newcommand{\DeskCPUName}{AMD Ryzen 7 5800X3D 8-Core Processor}
 \newcommand{\DeskLThree}{96 MiB (1 instance)}
+\newcommand{\DeskNumaNodes}{1}
+\newcommand{\DeskCoresPerNode}{6}
+\newcommand{\DeskStreamReadOneNode}{--}
+\newcommand{\DeskStreamReadOneNodeThreads}{--}
 \newcommand{\DeskMemGB}{15}
 \newcommand{\DeskCompiler}{g++ 15.2.0}
 \newcommand{\DeskClockGHz}{4.50}
@@ -280,3 +569,284 @@
 \newcommand{\DeskSyncSpinToksMaxLo}{741}
 \newcommand{\DeskSyncSpinToksMaxHi}{951}
 \newcommand{\DeskThrToksAtSyncMaxFifteen}{945}
+\newcommand{\DeskThrToksAtOneFifteen}{109}
+\newcommand{\DeskThrSpeedupAtOneFifteen}{1.0}
+\newcommand{\DeskThrEffAtOneFifteen}{98\%}
+\newcommand{\DeskThrEffBWAtOneFifteen}{6.8}
+\newcommand{\DeskThrToksAtTwoFifteen}{210}
+\newcommand{\DeskThrSpeedupAtTwoFifteen}{1.9}
+\newcommand{\DeskThrEffAtTwoFifteen}{95\%}
+\newcommand{\DeskThrEffBWAtTwoFifteen}{13.1}
+\newcommand{\DeskThrToksAtThreeFifteen}{308}
+\newcommand{\DeskThrSpeedupAtThreeFifteen}{2.8}
+\newcommand{\DeskThrEffAtThreeFifteen}{92\%}
+\newcommand{\DeskThrEffBWAtThreeFifteen}{19.2}
+\newcommand{\DeskThrToksAtFourFifteen}{413}
+\newcommand{\DeskThrSpeedupAtFourFifteen}{3.7}
+\newcommand{\DeskThrEffAtFourFifteen}{93\%}
+\newcommand{\DeskThrEffBWAtFourFifteen}{25.8}
+\newcommand{\DeskThrToksAtSixFifteen}{553}
+\newcommand{\DeskThrSpeedupAtSixFifteen}{5.0}
+\newcommand{\DeskThrEffAtSixFifteen}{83\%}
+\newcommand{\DeskThrEffBWAtSixFifteen}{34.6}
+\newcommand{\DeskThrToksAtEightFifteen}{697}
+\newcommand{\DeskThrSpeedupAtEightFifteen}{6.3}
+\newcommand{\DeskThrEffAtEightFifteen}{78\%}
+\newcommand{\DeskThrEffBWAtEightFifteen}{43.6}
+\newcommand{\DeskThrToksAtTwelveFifteen}{945}
+\newcommand{\DeskThrSpeedupAtTwelveFifteen}{8.5}
+\newcommand{\DeskThrEffAtTwelveFifteen}{71\%}
+\newcommand{\DeskThrEffBWAtTwelveFifteen}{59.1}
+\newcommand{\DeskThrToksAtOneFortyTwo}{36.9}
+\newcommand{\DeskThrSpeedupAtOneFortyTwo}{1.0}
+\newcommand{\DeskThrEffAtOneFortyTwo}{99\%}
+\newcommand{\DeskThrEffBWAtOneFortyTwo}{6.3}
+\newcommand{\DeskThrToksAtTwoFortyTwo}{71.8}
+\newcommand{\DeskThrSpeedupAtTwoFortyTwo}{1.9}
+\newcommand{\DeskThrEffAtTwoFortyTwo}{96\%}
+\newcommand{\DeskThrEffBWAtTwoFortyTwo}{12.3}
+\newcommand{\DeskThrToksAtThreeFortyTwo}{104}
+\newcommand{\DeskThrSpeedupAtThreeFortyTwo}{2.8}
+\newcommand{\DeskThrEffAtThreeFortyTwo}{93\%}
+\newcommand{\DeskThrEffBWAtThreeFortyTwo}{17.8}
+\newcommand{\DeskThrToksAtFourFortyTwo}{139}
+\newcommand{\DeskThrSpeedupAtFourFortyTwo}{3.7}
+\newcommand{\DeskThrEffAtFourFortyTwo}{93\%}
+\newcommand{\DeskThrEffBWAtFourFortyTwo}{23.8}
+\newcommand{\DeskThrToksAtSixFortyTwo}{197}
+\newcommand{\DeskThrSpeedupAtSixFortyTwo}{5.3}
+\newcommand{\DeskThrEffAtSixFortyTwo}{88\%}
+\newcommand{\DeskThrEffBWAtSixFortyTwo}{33.6}
+\newcommand{\DeskThrToksAtEightFortyTwo}{252}
+\newcommand{\DeskThrSpeedupAtEightFortyTwo}{6.8}
+\newcommand{\DeskThrEffAtEightFortyTwo}{85\%}
+\newcommand{\DeskThrEffBWAtEightFortyTwo}{43.1}
+\newcommand{\DeskThrToksAtTwelveFortyTwo}{338}
+\newcommand{\DeskThrSpeedupAtTwelveFortyTwo}{9.1}
+\newcommand{\DeskThrEffAtTwelveFortyTwo}{76\%}
+\newcommand{\DeskThrEffBWAtTwelveFortyTwo}{57.8}
+\newcommand{\DeskThrToksAtOneOneTen}{13.7}
+\newcommand{\DeskThrSpeedupAtOneOneTen}{1.0}
+\newcommand{\DeskThrEffAtOneOneTen}{99\%}
+\newcommand{\DeskThrEffBWAtOneOneTen}{6.1}
+\newcommand{\DeskThrToksAtTwoOneTen}{26.7}
+\newcommand{\DeskThrSpeedupAtTwoOneTen}{1.9}
+\newcommand{\DeskThrEffAtTwoOneTen}{96\%}
+\newcommand{\DeskThrEffBWAtTwoOneTen}{11.9}
+\newcommand{\DeskThrToksAtThreeOneTen}{39.5}
+\newcommand{\DeskThrSpeedupAtThreeOneTen}{2.9}
+\newcommand{\DeskThrEffAtThreeOneTen}{95\%}
+\newcommand{\DeskThrEffBWAtThreeOneTen}{17.7}
+\newcommand{\DeskThrToksAtFourOneTen}{51.2}
+\newcommand{\DeskThrSpeedupAtFourOneTen}{3.7}
+\newcommand{\DeskThrEffAtFourOneTen}{93\%}
+\newcommand{\DeskThrEffBWAtFourOneTen}{22.9}
+\newcommand{\DeskThrToksAtSixOneTen}{72.9}
+\newcommand{\DeskThrSpeedupAtSixOneTen}{5.3}
+\newcommand{\DeskThrEffAtSixOneTen}{88\%}
+\newcommand{\DeskThrEffBWAtSixOneTen}{32.6}
+\newcommand{\DeskThrToksAtEightOneTen}{91.4}
+\newcommand{\DeskThrSpeedupAtEightOneTen}{6.6}
+\newcommand{\DeskThrEffAtEightOneTen}{83\%}
+\newcommand{\DeskThrEffBWAtEightOneTen}{40.9}
+\newcommand{\DeskThrToksAtTwelveOneTen}{96.6}
+\newcommand{\DeskThrSpeedupAtTwelveOneTen}{7.0}
+\newcommand{\DeskThrEffAtTwelveOneTen}{58\%}
+\newcommand{\DeskThrEffBWAtTwelveOneTen}{43.2}
+\newcommand{\DeskSimdToksAtOneFifteen}{888}
+\newcommand{\DeskSimdSpeedupAtOneFifteen}{8.0}
+\newcommand{\DeskSimdEffAtOneFifteen}{799\%}
+\newcommand{\DeskSimdEffBWAtOneFifteen}{55.5}
+\newcommand{\DeskSimdToksAtTwoFifteen}{1575}
+\newcommand{\DeskSimdSpeedupAtTwoFifteen}{14.2}
+\newcommand{\DeskSimdEffAtTwoFifteen}{709\%}
+\newcommand{\DeskSimdEffBWAtTwoFifteen}{98.5}
+\newcommand{\DeskSimdToksAtThreeFifteen}{2136}
+\newcommand{\DeskSimdSpeedupAtThreeFifteen}{19.2}
+\newcommand{\DeskSimdEffAtThreeFifteen}{641\%}
+\newcommand{\DeskSimdEffBWAtThreeFifteen}{133.5}
+\newcommand{\DeskSimdToksAtFourFifteen}{2504}
+\newcommand{\DeskSimdSpeedupAtFourFifteen}{22.5}
+\newcommand{\DeskSimdEffAtFourFifteen}{563\%}
+\newcommand{\DeskSimdEffBWAtFourFifteen}{156.6}
+\newcommand{\DeskSimdToksAtSixFifteen}{2605}
+\newcommand{\DeskSimdSpeedupAtSixFifteen}{23.4}
+\newcommand{\DeskSimdEffAtSixFifteen}{391\%}
+\newcommand{\DeskSimdEffBWAtSixFifteen}{162.8}
+\newcommand{\DeskSimdToksAtEightFifteen}{3015}
+\newcommand{\DeskSimdSpeedupAtEightFifteen}{27.1}
+\newcommand{\DeskSimdEffAtEightFifteen}{339\%}
+\newcommand{\DeskSimdEffBWAtEightFifteen}{188.5}
+\newcommand{\DeskSimdToksAtTwelveFifteen}{3279}
+\newcommand{\DeskSimdSpeedupAtTwelveFifteen}{29.5}
+\newcommand{\DeskSimdEffAtTwelveFifteen}{246\%}
+\newcommand{\DeskSimdEffBWAtTwelveFifteen}{205.0}
+\newcommand{\DeskSimdToksAtOneFortyTwo}{190}
+\newcommand{\DeskSimdSpeedupAtOneFortyTwo}{5.1}
+\newcommand{\DeskSimdEffAtOneFortyTwo}{511\%}
+\newcommand{\DeskSimdEffBWAtOneFortyTwo}{32.5}
+\newcommand{\DeskSimdToksAtTwoFortyTwo}{337}
+\newcommand{\DeskSimdSpeedupAtTwoFortyTwo}{9.0}
+\newcommand{\DeskSimdEffAtTwoFortyTwo}{452\%}
+\newcommand{\DeskSimdEffBWAtTwoFortyTwo}{57.6}
+\newcommand{\DeskSimdToksAtThreeFortyTwo}{419}
+\newcommand{\DeskSimdSpeedupAtThreeFortyTwo}{11.2}
+\newcommand{\DeskSimdEffAtThreeFortyTwo}{375\%}
+\newcommand{\DeskSimdEffBWAtThreeFortyTwo}{71.6}
+\newcommand{\DeskSimdToksAtFourFortyTwo}{448}
+\newcommand{\DeskSimdSpeedupAtFourFortyTwo}{12.0}
+\newcommand{\DeskSimdEffAtFourFortyTwo}{300\%}
+\newcommand{\DeskSimdEffBWAtFourFortyTwo}{76.5}
+\newcommand{\DeskSimdToksAtSixFortyTwo}{448}
+\newcommand{\DeskSimdSpeedupAtSixFortyTwo}{12.0}
+\newcommand{\DeskSimdEffAtSixFortyTwo}{200\%}
+\newcommand{\DeskSimdEffBWAtSixFortyTwo}{76.5}
+\newcommand{\DeskSimdToksAtEightFortyTwo}{447}
+\newcommand{\DeskSimdSpeedupAtEightFortyTwo}{12.0}
+\newcommand{\DeskSimdEffAtEightFortyTwo}{150\%}
+\newcommand{\DeskSimdEffBWAtEightFortyTwo}{76.4}
+\newcommand{\DeskSimdToksAtTwelveFortyTwo}{432}
+\newcommand{\DeskSimdSpeedupAtTwelveFortyTwo}{11.6}
+\newcommand{\DeskSimdEffAtTwelveFortyTwo}{97\%}
+\newcommand{\DeskSimdEffBWAtTwelveFortyTwo}{73.9}
+\newcommand{\DeskSimdToksAtOneOneTen}{70.7}
+\newcommand{\DeskSimdSpeedupAtOneOneTen}{5.1}
+\newcommand{\DeskSimdEffAtOneOneTen}{511\%}
+\newcommand{\DeskSimdEffBWAtOneOneTen}{31.6}
+\newcommand{\DeskSimdToksAtTwoOneTen}{109}
+\newcommand{\DeskSimdSpeedupAtTwoOneTen}{7.9}
+\newcommand{\DeskSimdEffAtTwoOneTen}{396\%}
+\newcommand{\DeskSimdEffBWAtTwoOneTen}{48.9}
+\newcommand{\DeskSimdToksAtThreeOneTen}{117}
+\newcommand{\DeskSimdSpeedupAtThreeOneTen}{8.5}
+\newcommand{\DeskSimdEffAtThreeOneTen}{282\%}
+\newcommand{\DeskSimdEffBWAtThreeOneTen}{52.3}
+\newcommand{\DeskSimdToksAtFourOneTen}{117}
+\newcommand{\DeskSimdSpeedupAtFourOneTen}{8.5}
+\newcommand{\DeskSimdEffAtFourOneTen}{212\%}
+\newcommand{\DeskSimdEffBWAtFourOneTen}{52.4}
+\newcommand{\DeskSimdToksAtSixOneTen}{114}
+\newcommand{\DeskSimdSpeedupAtSixOneTen}{8.3}
+\newcommand{\DeskSimdEffAtSixOneTen}{138\%}
+\newcommand{\DeskSimdEffBWAtSixOneTen}{51.1}
+\newcommand{\DeskSimdToksAtEightOneTen}{112}
+\newcommand{\DeskSimdSpeedupAtEightOneTen}{8.1}
+\newcommand{\DeskSimdEffAtEightOneTen}{101\%}
+\newcommand{\DeskSimdEffBWAtEightOneTen}{50.1}
+\newcommand{\DeskSimdToksAtTwelveOneTen}{104}
+\newcommand{\DeskSimdSpeedupAtTwelveOneTen}{7.5}
+\newcommand{\DeskSimdEffAtTwelveOneTen}{63\%}
+\newcommand{\DeskSimdEffBWAtTwelveOneTen}{46.5}
+\newcommand{\DeskModelErrNodeThrFifteen}{16\%}
+\newcommand{\DeskModelRatioMaxThrFifteen}{0.8}
+\newcommand{\DeskModelErrNodeThrFortyTwo}{11\%}
+\newcommand{\DeskModelRatioMaxThrFortyTwo}{0.8}
+\newcommand{\DeskModelErrNodeThrOneTen}{11\%}
+\newcommand{\DeskModelRatioMaxThrOneTen}{1.1}
+\newcommand{\DeskModelErrNodeSimdFifteen}{67\%}
+\newcommand{\DeskModelRatioMaxSimdFifteen}{0.2}
+\newcommand{\DeskModelErrNodeSimdFortyTwo}{33\%}
+\newcommand{\DeskModelRatioMaxSimdFortyTwo}{0.7}
+\newcommand{\DeskModelErrNodeSimdOneTen}{9\%}
+\newcommand{\DeskModelRatioMaxSimdOneTen}{1.0}
+\newcommand{\DeskNumaThreadsMax}{12}
+\newcommand{\DeskNumaThrSpreadAtCores}{3\%}
+\newcommand{\DeskNumaThrMmapToksFifteen}{868}
+\newcommand{\DeskNumaThrMmapToksFortyTwo}{309}
+\newcommand{\DeskNumaThrMmapToksOneTen}{96.0}
+\newcommand{\DeskNumaBestThrMmapToksFifteen}{868}
+\newcommand{\DeskNumaBestThrMmapToksFortyTwo}{309}
+\newcommand{\DeskNumaBestThrMmapToksOneTen}{96.0}
+\newcommand{\DeskNumaBestThrMmapThreadsFifteen}{12}
+\newcommand{\DeskNumaBestThrMmapThreadsFortyTwo}{12}
+\newcommand{\DeskNumaBestThrMmapThreadsOneTen}{12}
+\newcommand{\DeskNumaThrInterleaveToksFifteen}{844}
+\newcommand{\DeskNumaThrInterleaveToksFortyTwo}{232}
+\newcommand{\DeskNumaThrInterleaveToksOneTen}{93.6}
+\newcommand{\DeskNumaBestThrInterleaveToksFifteen}{844}
+\newcommand{\DeskNumaBestThrInterleaveToksFortyTwo}{232}
+\newcommand{\DeskNumaBestThrInterleaveToksOneTen}{93.6}
+\newcommand{\DeskNumaBestThrInterleaveThreadsFifteen}{12}
+\newcommand{\DeskNumaBestThrInterleaveThreadsFortyTwo}{12}
+\newcommand{\DeskNumaBestThrInterleaveThreadsOneTen}{12}
+\newcommand{\DeskNumaThrFirstTouchToksFifteen}{876}
+\newcommand{\DeskNumaThrFirstTouchToksFortyTwo}{295}
+\newcommand{\DeskNumaThrFirstTouchToksOneTen}{61.1}
+\newcommand{\DeskNumaBestThrFirstTouchToksFifteen}{876}
+\newcommand{\DeskNumaBestThrFirstTouchToksFortyTwo}{295}
+\newcommand{\DeskNumaBestThrFirstTouchToksOneTen}{73.9}
+\newcommand{\DeskNumaBestThrFirstTouchThreadsFifteen}{12}
+\newcommand{\DeskNumaBestThrFirstTouchThreadsFortyTwo}{12}
+\newcommand{\DeskNumaBestThrFirstTouchThreadsOneTen}{6}
+\newcommand{\DeskNumaThrFirstTouchOverMmapFifteen}{1.01}
+\newcommand{\DeskNumaThrFirstTouchOverMmapFortyTwo}{0.95}
+\newcommand{\DeskNumaThrFirstTouchOverMmapOneTen}{0.64}
+\newcommand{\DeskNumaThrInterleaveOverMmapFifteen}{0.97}
+\newcommand{\DeskNumaThrInterleaveOverMmapFortyTwo}{0.75}
+\newcommand{\DeskNumaThrInterleaveOverMmapOneTen}{0.98}
+\newcommand{\DeskNumaSimdMmapToksFifteen}{3310}
+\newcommand{\DeskNumaSimdMmapToksFortyTwo}{278}
+\newcommand{\DeskNumaSimdMmapToksOneTen}{54.3}
+\newcommand{\DeskNumaBestSimdMmapToksFifteen}{3310}
+\newcommand{\DeskNumaBestSimdMmapToksFortyTwo}{379}
+\newcommand{\DeskNumaBestSimdMmapToksOneTen}{99.9}
+\newcommand{\DeskNumaBestSimdMmapThreadsFifteen}{12}
+\newcommand{\DeskNumaBestSimdMmapThreadsFortyTwo}{6}
+\newcommand{\DeskNumaBestSimdMmapThreadsOneTen}{6}
+\newcommand{\DeskNumaSimdInterleaveToksFifteen}{3284}
+\newcommand{\DeskNumaSimdInterleaveToksFortyTwo}{358}
+\newcommand{\DeskNumaSimdInterleaveToksOneTen}{44.7}
+\newcommand{\DeskNumaBestSimdInterleaveToksFifteen}{3501}
+\newcommand{\DeskNumaBestSimdInterleaveToksFortyTwo}{433}
+\newcommand{\DeskNumaBestSimdInterleaveToksOneTen}{103}
+\newcommand{\DeskNumaBestSimdInterleaveThreadsFifteen}{6}
+\newcommand{\DeskNumaBestSimdInterleaveThreadsFortyTwo}{6}
+\newcommand{\DeskNumaBestSimdInterleaveThreadsOneTen}{6}
+\newcommand{\DeskNumaSimdFirstTouchToksFifteen}{3261}
+\newcommand{\DeskNumaSimdFirstTouchToksFortyTwo}{364}
+\newcommand{\DeskNumaSimdFirstTouchToksOneTen}{91.4}
+\newcommand{\DeskNumaBestSimdFirstTouchToksFifteen}{3261}
+\newcommand{\DeskNumaBestSimdFirstTouchToksFortyTwo}{421}
+\newcommand{\DeskNumaBestSimdFirstTouchToksOneTen}{108}
+\newcommand{\DeskNumaBestSimdFirstTouchThreadsFifteen}{12}
+\newcommand{\DeskNumaBestSimdFirstTouchThreadsFortyTwo}{6}
+\newcommand{\DeskNumaBestSimdFirstTouchThreadsOneTen}{6}
+\newcommand{\DeskNumaSimdFirstTouchOverMmapFifteen}{0.99}
+\newcommand{\DeskNumaSimdFirstTouchOverMmapFortyTwo}{1.31}
+\newcommand{\DeskNumaSimdFirstTouchOverMmapOneTen}{1.68}
+\newcommand{\DeskNumaSimdInterleaveOverMmapFifteen}{0.99}
+\newcommand{\DeskNumaSimdInterleaveOverMmapFortyTwo}{1.29}
+\newcommand{\DeskNumaSimdInterleaveOverMmapOneTen}{0.82}
+\newcommand{\DeskNumaCeilToksFifteen}{768}
+\newcommand{\DeskNumaCeilToksFortyTwo}{281}
+\newcommand{\DeskNumaCeilToksOneTen}{107}
+\newcommand{\DeskNumaEffBWBestFirstTouchSimdFifteen}{203.9}
+\newcommand{\DeskNumaEffBWBestFirstTouchSimdFortyTwo}{71.9}
+\newcommand{\DeskNumaEffBWBestFirstTouchSimdOneTen}{48.3}
+\newcommand{\DeskNumaPctCeilBestFirstTouchSimdFifteen}{424\%}
+\newcommand{\DeskNumaPctCeilBestFirstTouchSimdFortyTwo}{140\%}
+\newcommand{\DeskNumaPctCeilBestFirstTouchSimdOneTen}{94\%}
+\newcommand{\DeskNumaMmapTopNodePctFifteen}{100\%}
+\newcommand{\DeskNumaMmapTopNodePctFortyTwo}{100\%}
+\newcommand{\DeskNumaMmapTopNodePctOneTen}{100\%}
+\newcommand{\DeskNumaMmapTopNodeFifteen}{0}
+\newcommand{\DeskNumaMmapTopNodeFortyTwo}{0}
+\newcommand{\DeskNumaMmapTopNodeOneTen}{0}
+\newcommand{\DeskNumaInterleaveTopNodePctFifteen}{100\%}
+\newcommand{\DeskNumaInterleaveTopNodePctFortyTwo}{100\%}
+\newcommand{\DeskNumaInterleaveTopNodePctOneTen}{100\%}
+\newcommand{\DeskNumaInterleaveTopNodeFifteen}{0}
+\newcommand{\DeskNumaInterleaveTopNodeFortyTwo}{0}
+\newcommand{\DeskNumaInterleaveTopNodeOneTen}{0}
+\newcommand{\DeskNumaFirstTouchTopNodePctFifteen}{100\%}
+\newcommand{\DeskNumaFirstTouchTopNodePctFortyTwo}{100\%}
+\newcommand{\DeskNumaFirstTouchTopNodePctOneTen}{100\%}
+\newcommand{\DeskNumaFirstTouchTopNodeFifteen}{0}
+\newcommand{\DeskNumaFirstTouchTopNodeFortyTwo}{0}
+\newcommand{\DeskNumaFirstTouchTopNodeOneTen}{0}
+\newcommand{\DeskNumaFirstTouchNodesFifteen}{1}
+\newcommand{\DeskNumaFirstTouchNodesFortyTwo}{1}
+\newcommand{\DeskNumaFirstTouchNodesOneTen}{1}
+\newcommand{\DeskNumaMmapNodesFifteen}{1}
+\newcommand{\DeskNumaMmapNodesFortyTwo}{1}
+\newcommand{\DeskNumaMmapNodesOneTen}{1}

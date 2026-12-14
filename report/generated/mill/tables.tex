@@ -1,0 +1,44 @@
+% produced by scripts/plot.py
+% tabular bodies (booktabs): \MillPlatformTable, \MillCeilingTable, \MillAmdahlTable
+
+\newcommand{\MillPlatformTable}{%
+\begin{tabular}{@{}ll@{}}
+\toprule
+Item & Value \\
+\midrule
+CPU & AMD EPYC 7502 32-Core Processor \\
+Sockets $\times$ cores $\times$ threads & 2 $\times$ 32 $\times$ 1 \\
+NUMA nodes & 8 \\
+L3 cache & 16 MB per 4-core CCX, 256 MB total \\
+Memory & 250~GB \\
+STREAM read (max) & 245.8~GB/s (64~thr.) \\
+STREAM triad (max) & 186.9~GB/s (64~thr.) \\
+Compiler & g++ 12.2.0 \\
+\bottomrule
+\end{tabular}
+}
+
+\newcommand{\MillCeilingTable}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Model & $M$ (M) & MB/tok & AI & Ceiling & thr & simd & simd/ceil. \\
+ & & & & (tok/s) & (tok/s, $p$) & (tok/s, $p$) & \\
+\midrule
+15M & 15.2 & 63 & 0.50 & 3932 & 1649 (64) & 3176 (32) & 81\% \\
+42M & 41.7 & 171 & 0.50 & 1438 & 695 (64) & 903 (64) & 63\% \\
+110M & 109.5 & 447 & 0.50 & 549 & 85.9 (16) & 87.3 (16) & 16\% \\
+\bottomrule
+\end{tabular}
+}
+
+\newcommand{\MillAmdahlTable}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Model & matmul & attn. & serial $f_\mathrm{meas}$ & $f_\mathrm{fit}^{\le c}$ & $f_\mathrm{fit}$ & $1/f_\mathrm{meas}$ \\
+\midrule
+15M & 95.1\% & 4.3\% & 0.58\% & 6.74\% & 6.74\% & 173 \\
+42M & 97.0\% & 2.6\% & 0.41\% & 4.21\% & 4.21\% & 245 \\
+110M & 97.9\% & 1.8\% & 0.33\% & 7.05\% & 7.05\% & 300 \\
+\bottomrule
+\end{tabular}
+}
