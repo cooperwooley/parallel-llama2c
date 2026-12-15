@@ -1,5 +1,5 @@
 % produced by scripts/plot.py
-% tabular bodies (booktabs): \MillPlatformTable, \MillCeilingTable, \MillAmdahlTable, \MillNumaTable
+% tabular bodies (booktabs): \MillPlatformTable, \MillCeilingTable, \MillAmdahlTable, \MillEffTable, \MillNumaTable
 
 \newcommand{\MillPlatformTable}{%
 \begin{tabular}{@{}ll@{}}
@@ -32,13 +32,26 @@ Model & $M$ (M) & MB/tok & AI & Ceiling & thr & simd & simd/ceil. \\
 }
 
 \newcommand{\MillAmdahlTable}{%
-\begin{tabular}{@{}lrrrrrr@{}}
+\begin{tabular}{@{}lrrrrr@{}}
 \toprule
-Model & matmul & attn. & serial $f_\mathrm{meas}$ & $f_\mathrm{fit}^{\le c}$ & $f_\mathrm{fit}$ & $1/f_\mathrm{meas}$ \\
+Model & matmul & attn. & serial $f_\mathrm{meas}$ & $f_\mathrm{fit}$ & $1/f_\mathrm{meas}$ \\
 \midrule
-15M & 95.1\% & 4.3\% & 0.58\% & 6.74\% & 6.74\% & 173 \\
-42M & 97.0\% & 2.6\% & 0.41\% & 4.21\% & 4.21\% & 245 \\
-110M & 97.9\% & 1.8\% & 0.33\% & 7.05\% & 7.05\% & 300 \\
+15M & 95.1\% & 4.3\% & 0.58\% & 6.74\% & 173 \\
+42M & 97.0\% & 2.6\% & 0.41\% & 4.21\% & 245 \\
+110M & 97.9\% & 1.8\% & 0.33\% & 7.05\% & 300 \\
+\bottomrule
+\end{tabular}
+}
+
+\newcommand{\MillEffTable}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+$p$ & 1 & 2 & 4 & 8 & 16 & 32 & 64 \\
+\midrule
+15M & 95\% & 93\% & 76\% & 42\% & 73\% & 66\% & 35\% \\
+42M & 99\% & 97\% & 96\% & 86\% & 50\% & 30\% & 41\% \\
+110M & 100\% & 98\% & 97\% & 88\% & 54\% & 25\% & 10\% \\
+110M, first-touch & -- & -- & -- & 88\% & 78\% & 64\% & 45\% \\
 \bottomrule
 \end{tabular}
 }

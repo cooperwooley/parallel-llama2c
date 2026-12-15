@@ -1,5 +1,5 @@
 % produced by scripts/plot.py
-% tabular bodies (booktabs): \DeskPlatformTable, \DeskCeilingTable, \DeskAmdahlTable, \DeskNumaTable
+% tabular bodies (booktabs): \DeskPlatformTable, \DeskCeilingTable, \DeskAmdahlTable, \DeskEffTable, \DeskNumaTable
 
 \newcommand{\DeskPlatformTable}{%
 \begin{tabular}{@{}ll@{}}
@@ -39,6 +39,19 @@ Model & matmul & attn. & serial $f_\mathrm{meas}$ & $f_\mathrm{fit}^{\le c}$ & $
 15M & 97.5\% & 2.1\% & 0.48\% & 3.92\% & 3.88\% & 208 \\
 42M & 97.7\% & 2.0\% & 0.32\% & 2.94\% & 2.87\% & 308 \\
 110M & 98.0\% & 1.8\% & 0.24\% & 2.78\% & 3.70\% & 408 \\
+\bottomrule
+\end{tabular}
+}
+
+\newcommand{\DeskEffTable}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+$p$ & 1 & 2 & 3 & 4 & 6 & 8 & 12 \\
+\midrule
+15M & 98\% & 95\% & 92\% & 93\% & 83\% & 78\% & 71\% \\
+42M & 99\% & 96\% & 93\% & 93\% & 88\% & 85\% & 76\% \\
+110M & 99\% & 96\% & 95\% & 93\% & 88\% & 83\% & 58\% \\
+110M, first-touch & -- & -- & -- & -- & 89\% & -- & 37\% \\
 \bottomrule
 \end{tabular}
 }

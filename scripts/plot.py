@@ -1352,22 +1352,46 @@ def build_tables(D, prefix):
     ce += "\\bottomrule\n\\end{tabular}\n"
     define("CeilingTable", ce)
 
-    am = ("\\begin{tabular}{@{}lrrrrrr@{}}\n\\toprule\n"
+    # The fit over p <= cores differs from the fit over all p only when thread
+    # counts beyond the physical cores (SMT) were measured.
+    smt = max(D.thread_list(), default=0) > D.cores
+    am = ("\\begin{tabular}{@{}l" + "r" * (6 if smt else 5) + "@{}}\n\\toprule\n"
           "Model & matmul & attn. & serial $f_\\mathrm{meas}$ & "
-          "$f_\\mathrm{fit}^{\\le c}$ & $f_\\mathrm{fit}$ & $1/f_\\mathrm{meas}$ "
-          "\\\\\n\\midrule\n")
+          + ("$f_\\mathrm{fit}^{\\le c}$ & " if smt else "")
+          + "$f_\\mathrm{fit}$ & $1/f_\\mathrm{meas}$ \\\\\n\\midrule\n")
     for m in models:
         fm = D.fmeas(m)
         if fm is None:
-            am += f"{MODELS[m]['short']} & " + " & ".join(["--"] * 6) + " \\\\\n"
+            am += f"{MODELS[m]['short']} & " + " & ".join(["--"] * (6 if smt else 5)) + " \\\\\n"
             continue
         am += (f"{MODELS[m]['short']} & {pct(fm['matmul'])} & {pct(fm['attn'])} & "
                f"{pct(fm['f'], 2)} & "
-               f"{pct(D.ffit(m, D.cores), 2)} & {pct(D.ffit(m), 2)} & "
+               + (f"{pct(D.ffit(m, D.cores), 2)} & " if smt else "")
+               + f"{pct(D.ffit(m), 2)} & "
                f"{fmt(1 / fm['f'] if fm['f'] > 0 else None, 0)} \\\\\n")
     am += "\\bottomrule\n\\end{tabular}\n"
     define("AmdahlTable", am)
-    names = f"\\{P}PlatformTable, \\{P}CeilingTable, \\{P}AmdahlTable"
+
+    # Parallel efficiency of thr (speedup over seq / p) at every measured p, plus
+    # the E6 first-touch runs of the largest model, which streams from DRAM at every p.
+    ps = D.thread_list()
+    ef = ("\\begin{tabular}{@{}l" + "r" * len(ps) + "@{}}\n\\toprule\n"
+          "$p$ & " + " & ".join(str(p) for p in ps) + " \\\\\n\\midrule\n")
+    for m in models:
+        cells = [pct(D.speedup("thr", m, p) / p, 0) if D.speedup("thr", m, p) else "--"
+                 for p in ps]
+        ef += f"{MODELS[m]['short']} & " + " & ".join(cells) + " \\\\\n"
+    if D.numa_models():
+        big = max(D.numa_models(), key=lambda m: COSTS[m]["bytes"])
+        seq = D.med("seq", big, 1)
+        cells = [pct(D.numa_med("first-touch", "thr", big, p) / seq / p, 0)
+                 if seq and D.numa_med("first-touch", "thr", big, p) else "--" for p in ps]
+        ef += (f"{MODELS[big]['short']}, first-touch & " + " & ".join(cells)
+               + " \\\\\n")
+    ef += "\\bottomrule\n\\end{tabular}\n"
+    define("EffTable", ef)
+    names = (f"\\{P}PlatformTable, \\{P}CeilingTable, \\{P}AmdahlTable, "
+             f"\\{P}EffTable")
     nm = D.numa_models()
     if nm:
         pmax = max(D.numa_threads())
