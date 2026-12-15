@@ -99,24 +99,36 @@ Mill CPU node: 2× AMD EPYC 7502 (64 cores, 8 NUMA nodes of 8 cores, 16 MB of L3
 CCX). GPU node: one V100-SXM2-32GB. Every figure is the median of 5 runs of 256 generated
 tokens, in tokens/s. Speedup is relative to `llama_seq`.
 
-| Model | `llama_seq` | best `llama_thr` | best `llama_simd` | `llama_cuda` (V100) |
-|---|---:|---:|---:|---:|
-| 15M  | 73.9 | 1649 (64 threads, 22.3×) | 3176 (32 threads, 43.0×) | 3030 |
-| 42M  | 26.4 | 695 (64 threads, 26.3×)  | 903 (64 threads, 34.2×)  | 1837 |
-| 110M | 9.9  | 85.9 (16 threads, 8.7×)  | 87.3 (16 threads, 8.8×)  | 990  |
+| Model | `llama_seq` | best `llama_thr` | best `llama_simd` | best `llama_simd`, first-touch weights | `llama_cuda` (V100) |
+|---|---:|---:|---:|---:|---:|
+| 15M  | 73.9 | 1649 (64 threads, 22.3×) | 3176 (32 threads, 43.0×) | 3127 (32 threads, 42.3×) | 3030 |
+| 42M  | 26.4 | 695 (64 threads, 26.3×)  | 903 (64 threads, 34.2×)  | 1006 (64 threads, 38.1×) | 1837 |
+| 110M | 9.9  | 85.9 (16 threads, 8.7×)  | 87.3 (16 threads, 8.8×)  | 300 (64 threads, 30.4×) | 990  |
+
+The first three columns use the memory-mapped checkpoint, as `llama2.c` does. The
+first-touch column (experiment E6, `--weights first-touch`) copies the weights at load time so
+that each thread's rows sit in its own NUMA node's memory.
 
 - **Within one NUMA node, scaling is near-linear.** For 110M, `llama_thr` reaches 7.1× on 8
   threads (88% efficiency).
-- **Beyond one node, 110M stops scaling.** It peaks at 16 threads, where its weight reads run at
-  38–39 GB/s, and slows down after that. STREAM reaches 35 GB/s on one node and 246 GB/s on the
-  whole machine.
+- **Beyond one node, the memory-mapped 110M model stops scaling.** It peaks at 16 threads,
+  where its weight reads run at 38–39 GB/s, and slows down after that. STREAM reaches 35 GB/s
+  on one node and 246 GB/s on the whole machine.
+- **Weight placement fixes it.** All the mapped pages sit on NUMA node 0, so threads on the other
+  seven nodes read through node 0's two memory channels. With first-touch placement, 110M
+  scales to 300 tok/s at 64 threads, 4.5× the mapped run. Interleaving the pages over all
+  nodes reaches 211 tok/s.
 - **Speedup jumps where a model's weights fit in L3.** The L3 counted here is that of the CCXs in
   use: 15M jumps at 16 threads and 42M at 64 threads. 110M never fits.
 - **Synchronization costs more than serial code.** The profiled serial fraction is only
   0.33–0.58%. Yet at 64 threads, the spin-waiting pool is 17× faster than a mutex and
   condition-variable pool: 12 µs against 215 µs per parallel region.
-- **The GPU wins only on the large model.** The V100 is 11× faster than the best CPU run on
-  110M and about even with it (0.95×) on 15M, which runs from L3 on 32 CPU cores.
+- **The GPU wins only on the large model.** The V100 is 11× faster than the best mapped CPU run
+  on 110M and 3.3× faster than the best first-touch run. On 15M it is about even with the CPU
+  (0.95×), which runs that model from L3 on 32 cores.
+- **One anomaly is still unexplained.** At 8 threads, with the mapped and copied weights on the
+  same node, `llama_simd` runs 2.6× faster from the copy on 15M, while `llama_thr` runs equally
+  fast from both.
 
 The report (`report/main.tex`) explains each result. It compares the measurements with
 Amdahl's law and with a bandwidth ceiling taken from STREAM.
