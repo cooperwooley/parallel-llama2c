@@ -1,0 +1,105 @@
+node: compute-14-15.mill  job: 2821285  cpus: 64
+g++ (GCC) 12.2.0
+rm -rf build
+mkdir -p build
+g++ -O3 -std=c++17 -Wall -Wextra -pthread -o build/llama_seq src/llama_seq.cpp
+g++ -O3 -std=c++17 -Wall -Wextra -pthread -o build/llama_thr src/llama_thr.cpp
+g++ -O3 -std=c++17 -Wall -Wextra -pthread -o build/stream bench/stream.cpp
+g++ -O3 -std=c++17 -Wall -Wextra -pthread -mavx2 -mfma -ffp-contract=off -o build/llama_simd src/llama_simd.cpp
+[16:34:32 +0s] thread list: 1 2 4 8 16 32 64
+[16:34:32 +0s] impls: seq thr simd
+[16:34:32 +0s] run: build/stream --threads-list 1,2,4,8,16,32,64 --pin
+N = 67108864 doubles/array (512.0 MiB each, 1536.0 MiB total), reps = 10
+allowed CPUs (64): 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63
+pinning: on
+validation: PASSED
+[16:34:38 +6s] run: build/llama_seq models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --runs 5 --warmup 1
+[16:34:59 +27s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --pin --sync spin --runs 5 --warmup 1
+[16:35:20 +48s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 2 --pin --sync spin --runs 5 --warmup 1
+[16:35:32 +60s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 4 --pin --sync spin --runs 5 --warmup 1
+[16:35:39 +67s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 8 --pin --sync spin --runs 5 --warmup 1
+[16:35:45 +73s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 16 --pin --sync spin --runs 5 --warmup 1
+[16:35:47 +75s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 32 --pin --sync spin --runs 5 --warmup 1
+[16:35:48 +76s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 64 --pin --sync spin --runs 5 --warmup 1
+[16:35:49 +77s] run: build/llama_simd models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --pin --sync spin --runs 5 --warmup 1
+[16:36:01 +89s] run: build/llama_simd models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 2 --pin --sync spin --runs 5 --warmup 1
+[16:36:11 +99s] run: build/llama_simd models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 4 --pin --sync spin --runs 5 --warmup 1
+[16:36:20 +108s] run: build/llama_simd models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 8 --pin --sync spin --runs 5 --warmup 1
+[16:36:28 +116s] run: build/llama_simd models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 16 --pin --sync spin --runs 5 --warmup 1
+[16:36:30 +118s] run: build/llama_simd models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 32 --pin --sync spin --runs 5 --warmup 1
+[16:36:30 +118s] run: build/llama_simd models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 64 --pin --sync spin --runs 5 --warmup 1
+[16:36:31 +119s] run: build/llama_seq models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --runs 5 --warmup 1
+[16:37:30 +178s] run: build/llama_thr models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --pin --sync spin --runs 5 --warmup 1
+[16:38:28 +236s] run: build/llama_thr models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 2 --pin --sync spin --runs 5 --warmup 1
+[16:38:58 +266s] run: build/llama_thr models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 4 --pin --sync spin --runs 5 --warmup 1
+[16:39:13 +281s] run: build/llama_thr models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 8 --pin --sync spin --runs 5 --warmup 1
+[16:39:22 +290s] run: build/llama_thr models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 16 --pin --sync spin --runs 5 --warmup 1
+[16:39:29 +297s] run: build/llama_thr models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 32 --pin --sync spin --runs 5 --warmup 1
+[16:39:35 +303s] run: build/llama_thr models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 64 --pin --sync spin --runs 5 --warmup 1
+[16:39:38 +306s] run: build/llama_simd models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --pin --sync spin --runs 5 --warmup 1
+[16:40:03 +331s] run: build/llama_simd models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 2 --pin --sync spin --runs 5 --warmup 1
+[16:40:24 +352s] run: build/llama_simd models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 4 --pin --sync spin --runs 5 --warmup 1
+[16:40:43 +371s] run: build/llama_simd models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 8 --pin --sync spin --runs 5 --warmup 1
+[16:41:01 +389s] run: build/llama_simd models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 16 --pin --sync spin --runs 5 --warmup 1
+[16:41:13 +401s] run: build/llama_simd models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 32 --pin --sync spin --runs 5 --warmup 1
+[16:41:20 +408s] run: build/llama_simd models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 64 --pin --sync spin --runs 5 --warmup 1
+[16:41:22 +410s] run: build/llama_seq models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --runs 5 --warmup 1
+[16:43:58 +566s] run: build/llama_thr models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --pin --sync spin --runs 5 --warmup 1
+[16:46:34 +722s] run: build/llama_thr models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 2 --pin --sync spin --runs 5 --warmup 1
+[16:47:53 +801s] run: build/llama_thr models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 4 --pin --sync spin --runs 5 --warmup 1
+[16:48:33 +841s] run: build/llama_thr models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 8 --pin --sync spin --runs 5 --warmup 1
+[16:48:55 +863s] run: build/llama_thr models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 16 --pin --sync spin --runs 5 --warmup 1
+[16:49:13 +881s] run: build/llama_thr models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 32 --pin --sync spin --runs 5 --warmup 1
+[16:49:33 +901s] run: build/llama_thr models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 64 --pin --sync spin --runs 5 --warmup 1
+[16:49:58 +926s] run: build/llama_simd models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --pin --sync spin --runs 5 --warmup 1
+[16:50:43 +971s] run: build/llama_simd models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 2 --pin --sync spin --runs 5 --warmup 1
+[16:51:05 +993s] run: build/llama_simd models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 4 --pin --sync spin --runs 5 --warmup 1
+[16:51:26 +1014s] run: build/llama_simd models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 8 --pin --sync spin --runs 5 --warmup 1
+[16:51:47 +1035s] run: build/llama_simd models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 16 --pin --sync spin --runs 5 --warmup 1
+[16:52:04 +1052s] run: build/llama_simd models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 32 --pin --sync spin --runs 5 --warmup 1
+[16:52:24 +1072s] run: build/llama_simd models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 64 --pin --sync spin --runs 5 --warmup 1
+[16:52:48 +1096s] run: build/llama_seq models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --profile --runs 1 --warmup 1
+[16:52:55 +1103s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --pin --profile --runs 1 --warmup 1
+[16:53:02 +1110s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 2 --pin --profile --runs 1 --warmup 1
+[16:53:06 +1114s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 4 --pin --profile --runs 1 --warmup 1
+[16:53:08 +1116s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 8 --pin --profile --runs 1 --warmup 1
+[16:53:10 +1118s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 16 --pin --profile --runs 1 --warmup 1
+[16:53:11 +1119s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 32 --pin --profile --runs 1 --warmup 1
+[16:53:11 +1119s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 64 --pin --profile --runs 1 --warmup 1
+[16:53:11 +1119s] run: build/llama_seq models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --profile --runs 1 --warmup 1
+[16:53:31 +1139s] run: build/llama_thr models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --pin --profile --runs 1 --warmup 1
+[16:53:50 +1158s] run: build/llama_thr models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 2 --pin --profile --runs 1 --warmup 1
+[16:54:00 +1168s] run: build/llama_thr models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 4 --pin --profile --runs 1 --warmup 1
+[16:54:05 +1173s] run: build/llama_thr models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 8 --pin --profile --runs 1 --warmup 1
+[16:54:08 +1176s] run: build/llama_thr models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 16 --pin --profile --runs 1 --warmup 1
+[16:54:11 +1179s] run: build/llama_thr models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 32 --pin --profile --runs 1 --warmup 1
+[16:54:13 +1181s] run: build/llama_thr models/stories42M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 64 --pin --profile --runs 1 --warmup 1
+[16:54:13 +1181s] run: build/llama_seq models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --profile --runs 1 --warmup 1
+[16:55:05 +1233s] run: build/llama_thr models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --pin --profile --runs 1 --warmup 1
+[16:55:57 +1285s] run: build/llama_thr models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 2 --pin --profile --runs 1 --warmup 1
+[16:56:24 +1312s] run: build/llama_thr models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 4 --pin --profile --runs 1 --warmup 1
+[16:56:37 +1325s] run: build/llama_thr models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 8 --pin --profile --runs 1 --warmup 1
+[16:56:45 +1333s] run: build/llama_thr models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 16 --pin --profile --runs 1 --warmup 1
+[16:56:51 +1339s] run: build/llama_thr models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 32 --pin --profile --runs 1 --warmup 1
+[16:56:58 +1346s] run: build/llama_thr models/stories110M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 64 --pin --profile --runs 1 --warmup 1
+[16:57:06 +1354s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --pin --sync spin --runs 3 --warmup 1
+[16:57:20 +1368s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 2 --pin --sync spin --runs 3 --warmup 1
+[16:57:28 +1376s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 4 --pin --sync spin --runs 3 --warmup 1
+[16:57:32 +1380s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 8 --pin --sync spin --runs 3 --warmup 1
+[16:57:36 +1384s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 16 --pin --sync spin --runs 3 --warmup 1
+[16:57:37 +1385s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 32 --pin --sync spin --runs 3 --warmup 1
+[16:57:38 +1386s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 64 --pin --sync spin --runs 3 --warmup 1
+[16:57:38 +1386s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 1 --pin --sync cv --runs 3 --warmup 1
+[16:57:53 +1401s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 2 --pin --sync cv --runs 3 --warmup 1
+[16:58:01 +1409s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 4 --pin --sync cv --runs 3 --warmup 1
+[16:58:07 +1415s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 8 --pin --sync cv --runs 3 --warmup 1
+[16:58:13 +1421s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 16 --pin --sync cv --runs 3 --warmup 1
+[16:58:16 +1424s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 32 --pin --sync cv --runs 3 --warmup 1
+[16:58:20 +1428s] run: build/llama_thr models/stories15M.bin -z models/tokenizer.bin -t 0 -n 256 -i Once upon a time --bench --threads 64 --pin --sync cv --runs 3 --warmup 1
+[16:58:31 +1439s] done
+---- summary ----
+stream.csv: 14 rows
+e1_scaling.csv: 225 rows
+profile.csv: 24 rows
+sync.csv: 42 rows
+total elapsed: 1439s; output in results/mill

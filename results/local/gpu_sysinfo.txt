@@ -1,0 +1,60 @@
+# gpu sysinfo
+== hostname ==
+desktop
+== nvcc --version ==
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Thu_Nov_26_13:04:48_PST_2026
+Cuda compilation tools, release 13.5, V13.5.79
+Build cuda_13.5.r13.5/compiler.39514324_0
+== gpu (nvidia-smi --query-gpu) ==
+name, memory.total [MiB], driver_version, clocks.max.sm [MHz], clocks.max.memory [MHz], pci.bus_id
+NVIDIA GeForce RTX 3060, 12288 MiB, 610.88, 2130 MHz, 7501 MHz, 00000000:09:00.0
+== nvidia-smi -q -d CLOCK ==
+
+==============NVSMI LOG==============
+
+Timestamp                                              : Fri Dec 11 19:24:55 2026
+Driver Version                                         : 610.88 [Deprecated; will be removed in CUDA 14.0. Use KMD Version instead]
+CUDA Version                                           : 13.3 [Deprecated; will be removed in CUDA 14.0. Use CUDA UMD Version instead]
+KMD Version                                            : 610.88
+CUDA UMD Version                                       : 13.3
+
+Attached GPUs                                          : 1
+GPU 00000000:09:00.0
+    Clocks
+        Graphics                                       : 1807 MHz
+        SM                                             : 1807 MHz
+        Memory                                         : 7501 MHz
+        Video                                          : 1590 MHz
+    Applications Clocks
+        Graphics                                       : Requested functionality has been deprecated
+        Memory                                         : Requested functionality has been deprecated
+    Default Applications Clocks
+        Graphics                                       : Requested functionality has been deprecated
+        Memory                                         : Requested functionality has been deprecated
+    Deferred Clocks
+        Memory                                         : N/A
+    Max Clocks
+        Graphics                                       : 2130 MHz
+        SM                                             : 2130 MHz
+        Memory                                         : 7501 MHz
+        Video                                          : 1950 MHz
+    Max Customer Boost Clocks
+        Graphics                                       : N/A
+    SM Clock Samples
+        Duration                                       : Not Found
+        Number of Samples                              : Not Found
+        Max                                            : Not Found
+        Min                                            : Not Found
+        Avg                                            : Not Found
+    Memory Clock Samples
+        Duration                                       : Not Found
+        Number of Samples                              : Not Found
+        Max                                            : Not Found
+        Min                                            : Not Found
+        Avg                                            : Not Found
+    Clock Policy
+        Auto Boost                                     : N/A
+        Auto Boost Default                             : N/A
+

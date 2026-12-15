@@ -1,0 +1,1304 @@
+% produced by scripts/plot.py
+% source: results/mill
+% Macros (value includes \% where it is a percentage; '--' = not available):
+%   \MillParamsFifteen: matmul parameters touched per token, millions (15M)
+%   \MillParamsFortyTwo: matmul parameters touched per token, millions (42M)
+%   \MillParamsOneTen: matmul parameters touched per token, millions (110M)
+%   \MillBytesPerTokenMBFifteen: model bytes streamed per token, MB (15M)
+%   \MillBytesPerTokenMBFortyTwo: model bytes streamed per token, MB (42M)
+%   \MillBytesPerTokenMBOneTen: model bytes streamed per token, MB (110M)
+%   \MillAIFifteen: arithmetic intensity, FLOP/byte (15M)
+%   \MillAIFortyTwo: arithmetic intensity, FLOP/byte (42M)
+%   \MillAIOneTen: arithmetic intensity, FLOP/byte (110M)
+%   \MillSeqToksFifteen: sequential tok/s (15M)
+%   \MillSeqToksFortyTwo: sequential tok/s (42M)
+%   \MillSeqToksOneTen: sequential tok/s (110M)
+%   \MillThrOneToksFifteen: thr tok/s at 1 thread (15M)
+%   \MillThrOneToksFortyTwo: thr tok/s at 1 thread (42M)
+%   \MillThrOneToksOneTen: thr tok/s at 1 thread (110M)
+%   \MillSeqEffBWFifteen: seq effective bandwidth, GB/s (tok/s x bytes per token) (15M)
+%   \MillSeqEffBWFortyTwo: seq effective bandwidth, GB/s (tok/s x bytes per token) (42M)
+%   \MillSeqEffBWOneTen: seq effective bandwidth, GB/s (tok/s x bytes per token) (110M)
+%   \MillSimdOneEffBWFifteen: simd effective bandwidth at 1 thread, GB/s (15M)
+%   \MillSimdOneEffBWFortyTwo: simd effective bandwidth at 1 thread, GB/s (42M)
+%   \MillSimdOneEffBWOneTen: simd effective bandwidth at 1 thread, GB/s (110M)
+%   \MillRegionsFifteen: parallel regions per token (8L+1) (15M)
+%   \MillRegionsFortyTwo: parallel regions per token (8L+1) (42M)
+%   \MillRegionsOneTen: parallel regions per token (8L+1) (110M)
+%   \MillBestThrToksFifteen: best thr tok/s (15M)
+%   \MillBestThrToksFortyTwo: best thr tok/s (42M)
+%   \MillBestThrToksOneTen: best thr tok/s (110M)
+%   \MillBestThrThreadsFifteen: thread count of best thr (15M)
+%   \MillBestThrThreadsFortyTwo: thread count of best thr (42M)
+%   \MillBestThrThreadsOneTen: thread count of best thr (110M)
+%   \MillBestThrSpeedupFifteen: best thr speedup over seq (15M)
+%   \MillBestThrSpeedupFortyTwo: best thr speedup over seq (42M)
+%   \MillBestThrSpeedupOneTen: best thr speedup over seq (110M)
+%   \MillEffAtCoresFifteen: thr parallel efficiency at physical-core count (15M)
+%   \MillEffAtCoresFortyTwo: thr parallel efficiency at physical-core count (42M)
+%   \MillEffAtCoresOneTen: thr parallel efficiency at physical-core count (110M)
+%   \MillEffAtMaxFifteen: thr parallel efficiency at max measured threads (15M)
+%   \MillEffAtMaxFortyTwo: thr parallel efficiency at max measured threads (42M)
+%   \MillEffAtMaxOneTen: thr parallel efficiency at max measured threads (110M)
+%   \MillSimdOneToksFifteen: simd tok/s at 1 thread (15M)
+%   \MillSimdOneToksFortyTwo: simd tok/s at 1 thread (42M)
+%   \MillSimdOneToksOneTen: simd tok/s at 1 thread (110M)
+%   \MillSimdOneSpeedupFifteen: simd@1 speedup over seq (15M)
+%   \MillSimdOneSpeedupFortyTwo: simd@1 speedup over seq (42M)
+%   \MillSimdOneSpeedupOneTen: simd@1 speedup over seq (110M)
+%   \MillBestSimdToksFifteen: best simd tok/s (15M)
+%   \MillBestSimdToksFortyTwo: best simd tok/s (42M)
+%   \MillBestSimdToksOneTen: best simd tok/s (110M)
+%   \MillBestSimdThreadsFifteen: thread count of best simd (15M)
+%   \MillBestSimdThreadsFortyTwo: thread count of best simd (42M)
+%   \MillBestSimdThreadsOneTen: thread count of best simd (110M)
+%   \MillBestSimdSpeedupFifteen: best simd speedup over seq (15M)
+%   \MillBestSimdSpeedupFortyTwo: best simd speedup over seq (42M)
+%   \MillBestSimdSpeedupOneTen: best simd speedup over seq (110M)
+%   \MillBestCudaToksFifteen: best cuda tok/s (15M)
+%   \MillBestCudaToksFortyTwo: best cuda tok/s (42M)
+%   \MillBestCudaToksOneTen: best cuda tok/s (110M)
+%   \MillCudaEffBWFifteen: best cuda effective bandwidth, GB/s (15M)
+%   \MillCudaEffBWFortyTwo: best cuda effective bandwidth, GB/s (42M)
+%   \MillCudaEffBWOneTen: best cuda effective bandwidth, GB/s (110M)
+%   \MillCudaOverSimdBestFifteen: best cuda / best simd (15M)
+%   \MillCudaOverSimdBestFortyTwo: best cuda / best simd (42M)
+%   \MillCudaOverSimdBestOneTen: best cuda / best simd (110M)
+%   \MillSimdOverThrBestFifteen: best simd / best thr (15M)
+%   \MillSimdOverThrBestFortyTwo: best simd / best thr (42M)
+%   \MillSimdOverThrBestOneTen: best simd / best thr (110M)
+%   \MillSimdOverThrOneFifteen: simd@1 / thr@1 (15M)
+%   \MillSimdOverThrOneFortyTwo: simd@1 / thr@1 (42M)
+%   \MillSimdOverThrOneOneTen: simd@1 / thr@1 (110M)
+%   \MillFmeasFifteen: measured serial fraction (profile, 1 thread) (15M)
+%   \MillFmeasFortyTwo: measured serial fraction (profile, 1 thread) (42M)
+%   \MillFmeasOneTen: measured serial fraction (profile, 1 thread) (110M)
+%   \MillMatmulShareFifteen: matmul share of time at 1 thread (15M)
+%   \MillMatmulShareFortyTwo: matmul share of time at 1 thread (42M)
+%   \MillMatmulShareOneTen: matmul share of time at 1 thread (110M)
+%   \MillAttnShareFifteen: attention share of time at 1 thread (15M)
+%   \MillAttnShareFortyTwo: attention share of time at 1 thread (42M)
+%   \MillAttnShareOneTen: attention share of time at 1 thread (110M)
+%   \MillFfitFifteen: Amdahl serial fraction fitted over all p (15M)
+%   \MillFfitFortyTwo: Amdahl serial fraction fitted over all p (42M)
+%   \MillFfitOneTen: Amdahl serial fraction fitted over all p (110M)
+%   \MillFfitCoresFifteen: Amdahl serial fraction fitted over p <= cores (15M)
+%   \MillFfitCoresFortyTwo: Amdahl serial fraction fitted over p <= cores (42M)
+%   \MillFfitCoresOneTen: Amdahl serial fraction fitted over p <= cores (110M)
+%   \MillAmdahlBoundFifteen: Amdahl speedup bound 1/f_meas (15M)
+%   \MillAmdahlBoundFortyTwo: Amdahl speedup bound 1/f_meas (42M)
+%   \MillAmdahlBoundOneTen: Amdahl speedup bound 1/f_meas (110M)
+%   \MillSerialMsAtOneOneTen: thr serial time per token at 1 threads, ms (110M)
+%   \MillAttnMsAtOneOneTen: thr attention time per token at 1 threads, ms (110M)
+%   \MillSerialMsAtTwoOneTen: thr serial time per token at 2 threads, ms (110M)
+%   \MillAttnMsAtTwoOneTen: thr attention time per token at 2 threads, ms (110M)
+%   \MillSerialMsAtFourOneTen: thr serial time per token at 4 threads, ms (110M)
+%   \MillAttnMsAtFourOneTen: thr attention time per token at 4 threads, ms (110M)
+%   \MillSerialMsAtEightOneTen: thr serial time per token at 8 threads, ms (110M)
+%   \MillAttnMsAtEightOneTen: thr attention time per token at 8 threads, ms (110M)
+%   \MillSerialMsAtSixteenOneTen: thr serial time per token at 16 threads, ms (110M)
+%   \MillAttnMsAtSixteenOneTen: thr attention time per token at 16 threads, ms (110M)
+%   \MillSerialMsAtThirtyTwoOneTen: thr serial time per token at 32 threads, ms (110M)
+%   \MillAttnMsAtThirtyTwoOneTen: thr attention time per token at 32 threads, ms (110M)
+%   \MillSerialMsAtSixtyFourOneTen: thr serial time per token at 64 threads, ms (110M)
+%   \MillAttnMsAtSixtyFourOneTen: thr attention time per token at 64 threads, ms (110M)
+%   \MillSerialMsAtOneFifteen: thr serial time per token at 1 threads, ms (15M)
+%   \MillAttnMsAtOneFifteen: thr attention time per token at 1 threads, ms (15M)
+%   \MillSerialMsAtTwoFifteen: thr serial time per token at 2 threads, ms (15M)
+%   \MillAttnMsAtTwoFifteen: thr attention time per token at 2 threads, ms (15M)
+%   \MillSerialMsAtFourFifteen: thr serial time per token at 4 threads, ms (15M)
+%   \MillAttnMsAtFourFifteen: thr attention time per token at 4 threads, ms (15M)
+%   \MillSerialMsAtEightFifteen: thr serial time per token at 8 threads, ms (15M)
+%   \MillAttnMsAtEightFifteen: thr attention time per token at 8 threads, ms (15M)
+%   \MillSerialMsAtSixteenFifteen: thr serial time per token at 16 threads, ms (15M)
+%   \MillAttnMsAtSixteenFifteen: thr attention time per token at 16 threads, ms (15M)
+%   \MillSerialMsAtThirtyTwoFifteen: thr serial time per token at 32 threads, ms (15M)
+%   \MillAttnMsAtThirtyTwoFifteen: thr attention time per token at 32 threads, ms (15M)
+%   \MillSerialMsAtSixtyFourFifteen: thr serial time per token at 64 threads, ms (15M)
+%   \MillAttnMsAtSixtyFourFifteen: thr attention time per token at 64 threads, ms (15M)
+%   \MillSerialMsAtOneFortyTwo: thr serial time per token at 1 threads, ms (42M)
+%   \MillAttnMsAtOneFortyTwo: thr attention time per token at 1 threads, ms (42M)
+%   \MillSerialMsAtTwoFortyTwo: thr serial time per token at 2 threads, ms (42M)
+%   \MillAttnMsAtTwoFortyTwo: thr attention time per token at 2 threads, ms (42M)
+%   \MillSerialMsAtFourFortyTwo: thr serial time per token at 4 threads, ms (42M)
+%   \MillAttnMsAtFourFortyTwo: thr attention time per token at 4 threads, ms (42M)
+%   \MillSerialMsAtEightFortyTwo: thr serial time per token at 8 threads, ms (42M)
+%   \MillAttnMsAtEightFortyTwo: thr attention time per token at 8 threads, ms (42M)
+%   \MillSerialMsAtSixteenFortyTwo: thr serial time per token at 16 threads, ms (42M)
+%   \MillAttnMsAtSixteenFortyTwo: thr attention time per token at 16 threads, ms (42M)
+%   \MillSerialMsAtThirtyTwoFortyTwo: thr serial time per token at 32 threads, ms (42M)
+%   \MillAttnMsAtThirtyTwoFortyTwo: thr attention time per token at 32 threads, ms (42M)
+%   \MillSerialMsAtSixtyFourFortyTwo: thr serial time per token at 64 threads, ms (42M)
+%   \MillAttnMsAtSixtyFourFortyTwo: thr attention time per token at 64 threads, ms (42M)
+%   \MillSerialMsOneFifteen: serial time per token at 1 thread, ms (15M)
+%   \MillSerialMsOneFortyTwo: serial time per token at 1 thread, ms (42M)
+%   \MillSerialMsOneOneTen: serial time per token at 1 thread, ms (110M)
+%   \MillSerialMsMaxFifteen: serial time per token at max profiled threads, ms (15M)
+%   \MillSerialMsMaxFortyTwo: serial time per token at max profiled threads, ms (42M)
+%   \MillSerialMsMaxOneTen: serial time per token at max profiled threads, ms (110M)
+%   \MillPredCeilToksFifteen: DRAM ceiling BW_max/bytes-per-token, tok/s (15M)
+%   \MillPredCeilToksFortyTwo: DRAM ceiling BW_max/bytes-per-token, tok/s (42M)
+%   \MillPredCeilToksOneTen: DRAM ceiling BW_max/bytes-per-token, tok/s (110M)
+%   \MillPctCeilSimdFifteen: best simd as % of DRAM ceiling (15M)
+%   \MillPctCeilSimdFortyTwo: best simd as % of DRAM ceiling (42M)
+%   \MillPctCeilSimdOneTen: best simd as % of DRAM ceiling (110M)
+%   \MillPctCeilThrFifteen: best thr as % of DRAM ceiling (15M)
+%   \MillPctCeilThrFortyTwo: best thr as % of DRAM ceiling (42M)
+%   \MillPctCeilThrOneTen: best thr as % of DRAM ceiling (110M)
+%   \MillEffBWBestSimdFifteen: effective GB/s of best simd (15M)
+%   \MillEffBWBestSimdFortyTwo: effective GB/s of best simd (42M)
+%   \MillEffBWBestSimdOneTen: effective GB/s of best simd (110M)
+%   \MillEffBWBestThrFifteen: effective GB/s of best thr (15M)
+%   \MillEffBWBestThrFortyTwo: effective GB/s of best thr (42M)
+%   \MillEffBWBestThrOneTen: effective GB/s of best thr (110M)
+%   \MillStreamReadMax: STREAM read best, max over threads, GB/s
+%   \MillStreamReadMaxThreads: thread count at which STREAM read peaks
+%   \MillStreamReadOne: STREAM read best at 1 thread, GB/s
+%   \MillStreamTriadMax: STREAM triad best, max over threads, GB/s
+%   \MillStreamTriadOne: STREAM triad best at 1 thread, GB/s
+%   \MillCores: physical cores (sockets x cores per socket)
+%   \MillThreadsMax: largest thread count measured
+%   \MillSmtWays: hardware threads per core
+%   \MillCPUName: CPU model name
+%   \MillLThree: L3 cache size
+%   \MillNumaNodes: NUMA nodes (lscpu)
+%   \MillCoresPerNode: physical cores per NUMA node
+%   \MillStreamReadOneNode: STREAM read best, GB/s, at the largest measured thread count that fits in one NUMA node ('--' on single-node platforms)
+%   \MillStreamReadOneNodeThreads: thread count used for StreamReadOneNode
+%   \MillMemGB: installed memory, GB (free -g)
+%   \MillCompiler: compiler and version
+%   \MillClockGHz: clock used for the compute roof, GHz
+%   \MillClockAssumed: clock source: assumed 3.0 GHz, read from lscpu, or user-specified
+%   \MillAvxPeakGflops: AVX2 FMA peak, GFLOP/s
+%   \MillScalarPeakGflops: scalar ceiling, GFLOP/s
+%   \MillLThreePerGroupMB: L3 MB per sharing group (--l3-per-group-mb)
+%   \MillCoresPerLThree: cores per L3 group (--cores-per-l3)
+%   \MillLThreeFitThreadsFifteen: smallest measured thread count p with L3_group x ceil(p/cores per L3) >= bytes per token (weights + average KV-cache reads, as in the DRAM ceiling), 'never' if none (15M)
+%   \MillLThreeFitThreadsFortyTwo: smallest measured thread count p with L3_group x ceil(p/cores per L3) >= bytes per token (weights + average KV-cache reads, as in the DRAM ceiling), 'never' if none (42M)
+%   \MillLThreeFitThreadsOneTen: smallest measured thread count p with L3_group x ceil(p/cores per L3) >= bytes per token (weights + average KV-cache reads, as in the DRAM ceiling), 'never' if none (110M)
+%   \MillLThreeTotalMB: aggregate L3, MB, of the groups used at the largest thread count (compact pinning)
+%   \MillMaxCV: largest run-to-run coefficient of variation in E1
+%   \MillSpinOverCvAtCores: spin / cv tok/s ratio (15M) at the core count (nearest common <= cores)
+%   \MillSyncThreadsAtCores: thread count used for SpinOverCvAtCores
+%   \MillSpinOverCvAtMax: spin / cv tok/s ratio (15M) at the largest common thread count
+%   \MillSyncThreadsMax: thread count used for SpinOverCvAtMax
+%   \MillSyncRegionsFifteen: parallel regions per 15M token (8L+1)
+%   \MillSyncSpinMsMax: spin: ms per 15M token at SyncThreadsMax
+%   \MillSyncCvMsMax: cv: ms per 15M token at SyncThreadsMax
+%   \MillSyncSpinUsRegionMax: spin: microseconds per region (15M) at SyncThreadsMax
+%   \MillSyncCvUsRegionMax: cv: microseconds per region (15M) at SyncThreadsMax
+%   \MillSyncExtraUsRegionMax: cv minus spin: extra microseconds per region (15M) at SyncThreadsMax
+%   \MillSyncSpinToksMax: spin tok/s (15M, sync sweep median) at SyncThreadsMax
+%   \MillSyncSpinToksMaxLo: slowest spin run (15M, sync sweep) at SyncThreadsMax
+%   \MillSyncSpinToksMaxHi: fastest spin run (15M, sync sweep) at SyncThreadsMax
+%   \MillThrToksAtSyncMaxFifteen: E1 thr tok/s (15M) at SyncThreadsMax, for comparison with the sync sweep
+%   \MillThrToksAtOneFifteen: thr tok/s at 1 threads (15M)
+%   \MillThrSpeedupAtOneFifteen: thr speedup over seq at 1 threads (15M)
+%   \MillThrEffAtOneFifteen: thr speedup over seq / p at 1 threads (15M)
+%   \MillThrEffBWAtOneFifteen: thr effective bandwidth at 1 threads, GB/s (15M)
+%   \MillThrToksAtTwoFifteen: thr tok/s at 2 threads (15M)
+%   \MillThrSpeedupAtTwoFifteen: thr speedup over seq at 2 threads (15M)
+%   \MillThrEffAtTwoFifteen: thr speedup over seq / p at 2 threads (15M)
+%   \MillThrEffBWAtTwoFifteen: thr effective bandwidth at 2 threads, GB/s (15M)
+%   \MillThrToksAtFourFifteen: thr tok/s at 4 threads (15M)
+%   \MillThrSpeedupAtFourFifteen: thr speedup over seq at 4 threads (15M)
+%   \MillThrEffAtFourFifteen: thr speedup over seq / p at 4 threads (15M)
+%   \MillThrEffBWAtFourFifteen: thr effective bandwidth at 4 threads, GB/s (15M)
+%   \MillThrToksAtEightFifteen: thr tok/s at 8 threads (15M)
+%   \MillThrSpeedupAtEightFifteen: thr speedup over seq at 8 threads (15M)
+%   \MillThrEffAtEightFifteen: thr speedup over seq / p at 8 threads (15M)
+%   \MillThrEffBWAtEightFifteen: thr effective bandwidth at 8 threads, GB/s (15M)
+%   \MillThrToksAtSixteenFifteen: thr tok/s at 16 threads (15M)
+%   \MillThrSpeedupAtSixteenFifteen: thr speedup over seq at 16 threads (15M)
+%   \MillThrEffAtSixteenFifteen: thr speedup over seq / p at 16 threads (15M)
+%   \MillThrEffBWAtSixteenFifteen: thr effective bandwidth at 16 threads, GB/s (15M)
+%   \MillThrToksAtThirtyTwoFifteen: thr tok/s at 32 threads (15M)
+%   \MillThrSpeedupAtThirtyTwoFifteen: thr speedup over seq at 32 threads (15M)
+%   \MillThrEffAtThirtyTwoFifteen: thr speedup over seq / p at 32 threads (15M)
+%   \MillThrEffBWAtThirtyTwoFifteen: thr effective bandwidth at 32 threads, GB/s (15M)
+%   \MillThrToksAtSixtyFourFifteen: thr tok/s at 64 threads (15M)
+%   \MillThrSpeedupAtSixtyFourFifteen: thr speedup over seq at 64 threads (15M)
+%   \MillThrEffAtSixtyFourFifteen: thr speedup over seq / p at 64 threads (15M)
+%   \MillThrEffBWAtSixtyFourFifteen: thr effective bandwidth at 64 threads, GB/s (15M)
+%   \MillThrToksAtOneFortyTwo: thr tok/s at 1 threads (42M)
+%   \MillThrSpeedupAtOneFortyTwo: thr speedup over seq at 1 threads (42M)
+%   \MillThrEffAtOneFortyTwo: thr speedup over seq / p at 1 threads (42M)
+%   \MillThrEffBWAtOneFortyTwo: thr effective bandwidth at 1 threads, GB/s (42M)
+%   \MillThrToksAtTwoFortyTwo: thr tok/s at 2 threads (42M)
+%   \MillThrSpeedupAtTwoFortyTwo: thr speedup over seq at 2 threads (42M)
+%   \MillThrEffAtTwoFortyTwo: thr speedup over seq / p at 2 threads (42M)
+%   \MillThrEffBWAtTwoFortyTwo: thr effective bandwidth at 2 threads, GB/s (42M)
+%   \MillThrToksAtFourFortyTwo: thr tok/s at 4 threads (42M)
+%   \MillThrSpeedupAtFourFortyTwo: thr speedup over seq at 4 threads (42M)
+%   \MillThrEffAtFourFortyTwo: thr speedup over seq / p at 4 threads (42M)
+%   \MillThrEffBWAtFourFortyTwo: thr effective bandwidth at 4 threads, GB/s (42M)
+%   \MillThrToksAtEightFortyTwo: thr tok/s at 8 threads (42M)
+%   \MillThrSpeedupAtEightFortyTwo: thr speedup over seq at 8 threads (42M)
+%   \MillThrEffAtEightFortyTwo: thr speedup over seq / p at 8 threads (42M)
+%   \MillThrEffBWAtEightFortyTwo: thr effective bandwidth at 8 threads, GB/s (42M)
+%   \MillThrToksAtSixteenFortyTwo: thr tok/s at 16 threads (42M)
+%   \MillThrSpeedupAtSixteenFortyTwo: thr speedup over seq at 16 threads (42M)
+%   \MillThrEffAtSixteenFortyTwo: thr speedup over seq / p at 16 threads (42M)
+%   \MillThrEffBWAtSixteenFortyTwo: thr effective bandwidth at 16 threads, GB/s (42M)
+%   \MillThrToksAtThirtyTwoFortyTwo: thr tok/s at 32 threads (42M)
+%   \MillThrSpeedupAtThirtyTwoFortyTwo: thr speedup over seq at 32 threads (42M)
+%   \MillThrEffAtThirtyTwoFortyTwo: thr speedup over seq / p at 32 threads (42M)
+%   \MillThrEffBWAtThirtyTwoFortyTwo: thr effective bandwidth at 32 threads, GB/s (42M)
+%   \MillThrToksAtSixtyFourFortyTwo: thr tok/s at 64 threads (42M)
+%   \MillThrSpeedupAtSixtyFourFortyTwo: thr speedup over seq at 64 threads (42M)
+%   \MillThrEffAtSixtyFourFortyTwo: thr speedup over seq / p at 64 threads (42M)
+%   \MillThrEffBWAtSixtyFourFortyTwo: thr effective bandwidth at 64 threads, GB/s (42M)
+%   \MillThrToksAtOneOneTen: thr tok/s at 1 threads (110M)
+%   \MillThrSpeedupAtOneOneTen: thr speedup over seq at 1 threads (110M)
+%   \MillThrEffAtOneOneTen: thr speedup over seq / p at 1 threads (110M)
+%   \MillThrEffBWAtOneOneTen: thr effective bandwidth at 1 threads, GB/s (110M)
+%   \MillThrToksAtTwoOneTen: thr tok/s at 2 threads (110M)
+%   \MillThrSpeedupAtTwoOneTen: thr speedup over seq at 2 threads (110M)
+%   \MillThrEffAtTwoOneTen: thr speedup over seq / p at 2 threads (110M)
+%   \MillThrEffBWAtTwoOneTen: thr effective bandwidth at 2 threads, GB/s (110M)
+%   \MillThrToksAtFourOneTen: thr tok/s at 4 threads (110M)
+%   \MillThrSpeedupAtFourOneTen: thr speedup over seq at 4 threads (110M)
+%   \MillThrEffAtFourOneTen: thr speedup over seq / p at 4 threads (110M)
+%   \MillThrEffBWAtFourOneTen: thr effective bandwidth at 4 threads, GB/s (110M)
+%   \MillThrToksAtEightOneTen: thr tok/s at 8 threads (110M)
+%   \MillThrSpeedupAtEightOneTen: thr speedup over seq at 8 threads (110M)
+%   \MillThrEffAtEightOneTen: thr speedup over seq / p at 8 threads (110M)
+%   \MillThrEffBWAtEightOneTen: thr effective bandwidth at 8 threads, GB/s (110M)
+%   \MillThrToksAtSixteenOneTen: thr tok/s at 16 threads (110M)
+%   \MillThrSpeedupAtSixteenOneTen: thr speedup over seq at 16 threads (110M)
+%   \MillThrEffAtSixteenOneTen: thr speedup over seq / p at 16 threads (110M)
+%   \MillThrEffBWAtSixteenOneTen: thr effective bandwidth at 16 threads, GB/s (110M)
+%   \MillThrToksAtThirtyTwoOneTen: thr tok/s at 32 threads (110M)
+%   \MillThrSpeedupAtThirtyTwoOneTen: thr speedup over seq at 32 threads (110M)
+%   \MillThrEffAtThirtyTwoOneTen: thr speedup over seq / p at 32 threads (110M)
+%   \MillThrEffBWAtThirtyTwoOneTen: thr effective bandwidth at 32 threads, GB/s (110M)
+%   \MillThrToksAtSixtyFourOneTen: thr tok/s at 64 threads (110M)
+%   \MillThrSpeedupAtSixtyFourOneTen: thr speedup over seq at 64 threads (110M)
+%   \MillThrEffAtSixtyFourOneTen: thr speedup over seq / p at 64 threads (110M)
+%   \MillThrEffBWAtSixtyFourOneTen: thr effective bandwidth at 64 threads, GB/s (110M)
+%   \MillSimdToksAtOneFifteen: simd tok/s at 1 threads (15M)
+%   \MillSimdSpeedupAtOneFifteen: simd speedup over seq at 1 threads (15M)
+%   \MillSimdEffAtOneFifteen: simd speedup over seq / p at 1 threads (15M)
+%   \MillSimdEffBWAtOneFifteen: simd effective bandwidth at 1 threads, GB/s (15M)
+%   \MillSimdToksAtTwoFifteen: simd tok/s at 2 threads (15M)
+%   \MillSimdSpeedupAtTwoFifteen: simd speedup over seq at 2 threads (15M)
+%   \MillSimdEffAtTwoFifteen: simd speedup over seq / p at 2 threads (15M)
+%   \MillSimdEffBWAtTwoFifteen: simd effective bandwidth at 2 threads, GB/s (15M)
+%   \MillSimdToksAtFourFifteen: simd tok/s at 4 threads (15M)
+%   \MillSimdSpeedupAtFourFifteen: simd speedup over seq at 4 threads (15M)
+%   \MillSimdEffAtFourFifteen: simd speedup over seq / p at 4 threads (15M)
+%   \MillSimdEffBWAtFourFifteen: simd effective bandwidth at 4 threads, GB/s (15M)
+%   \MillSimdToksAtEightFifteen: simd tok/s at 8 threads (15M)
+%   \MillSimdSpeedupAtEightFifteen: simd speedup over seq at 8 threads (15M)
+%   \MillSimdEffAtEightFifteen: simd speedup over seq / p at 8 threads (15M)
+%   \MillSimdEffBWAtEightFifteen: simd effective bandwidth at 8 threads, GB/s (15M)
+%   \MillSimdToksAtSixteenFifteen: simd tok/s at 16 threads (15M)
+%   \MillSimdSpeedupAtSixteenFifteen: simd speedup over seq at 16 threads (15M)
+%   \MillSimdEffAtSixteenFifteen: simd speedup over seq / p at 16 threads (15M)
+%   \MillSimdEffBWAtSixteenFifteen: simd effective bandwidth at 16 threads, GB/s (15M)
+%   \MillSimdToksAtThirtyTwoFifteen: simd tok/s at 32 threads (15M)
+%   \MillSimdSpeedupAtThirtyTwoFifteen: simd speedup over seq at 32 threads (15M)
+%   \MillSimdEffAtThirtyTwoFifteen: simd speedup over seq / p at 32 threads (15M)
+%   \MillSimdEffBWAtThirtyTwoFifteen: simd effective bandwidth at 32 threads, GB/s (15M)
+%   \MillSimdToksAtSixtyFourFifteen: simd tok/s at 64 threads (15M)
+%   \MillSimdSpeedupAtSixtyFourFifteen: simd speedup over seq at 64 threads (15M)
+%   \MillSimdEffAtSixtyFourFifteen: simd speedup over seq / p at 64 threads (15M)
+%   \MillSimdEffBWAtSixtyFourFifteen: simd effective bandwidth at 64 threads, GB/s (15M)
+%   \MillSimdToksAtOneFortyTwo: simd tok/s at 1 threads (42M)
+%   \MillSimdSpeedupAtOneFortyTwo: simd speedup over seq at 1 threads (42M)
+%   \MillSimdEffAtOneFortyTwo: simd speedup over seq / p at 1 threads (42M)
+%   \MillSimdEffBWAtOneFortyTwo: simd effective bandwidth at 1 threads, GB/s (42M)
+%   \MillSimdToksAtTwoFortyTwo: simd tok/s at 2 threads (42M)
+%   \MillSimdSpeedupAtTwoFortyTwo: simd speedup over seq at 2 threads (42M)
+%   \MillSimdEffAtTwoFortyTwo: simd speedup over seq / p at 2 threads (42M)
+%   \MillSimdEffBWAtTwoFortyTwo: simd effective bandwidth at 2 threads, GB/s (42M)
+%   \MillSimdToksAtFourFortyTwo: simd tok/s at 4 threads (42M)
+%   \MillSimdSpeedupAtFourFortyTwo: simd speedup over seq at 4 threads (42M)
+%   \MillSimdEffAtFourFortyTwo: simd speedup over seq / p at 4 threads (42M)
+%   \MillSimdEffBWAtFourFortyTwo: simd effective bandwidth at 4 threads, GB/s (42M)
+%   \MillSimdToksAtEightFortyTwo: simd tok/s at 8 threads (42M)
+%   \MillSimdSpeedupAtEightFortyTwo: simd speedup over seq at 8 threads (42M)
+%   \MillSimdEffAtEightFortyTwo: simd speedup over seq / p at 8 threads (42M)
+%   \MillSimdEffBWAtEightFortyTwo: simd effective bandwidth at 8 threads, GB/s (42M)
+%   \MillSimdToksAtSixteenFortyTwo: simd tok/s at 16 threads (42M)
+%   \MillSimdSpeedupAtSixteenFortyTwo: simd speedup over seq at 16 threads (42M)
+%   \MillSimdEffAtSixteenFortyTwo: simd speedup over seq / p at 16 threads (42M)
+%   \MillSimdEffBWAtSixteenFortyTwo: simd effective bandwidth at 16 threads, GB/s (42M)
+%   \MillSimdToksAtThirtyTwoFortyTwo: simd tok/s at 32 threads (42M)
+%   \MillSimdSpeedupAtThirtyTwoFortyTwo: simd speedup over seq at 32 threads (42M)
+%   \MillSimdEffAtThirtyTwoFortyTwo: simd speedup over seq / p at 32 threads (42M)
+%   \MillSimdEffBWAtThirtyTwoFortyTwo: simd effective bandwidth at 32 threads, GB/s (42M)
+%   \MillSimdToksAtSixtyFourFortyTwo: simd tok/s at 64 threads (42M)
+%   \MillSimdSpeedupAtSixtyFourFortyTwo: simd speedup over seq at 64 threads (42M)
+%   \MillSimdEffAtSixtyFourFortyTwo: simd speedup over seq / p at 64 threads (42M)
+%   \MillSimdEffBWAtSixtyFourFortyTwo: simd effective bandwidth at 64 threads, GB/s (42M)
+%   \MillSimdToksAtOneOneTen: simd tok/s at 1 threads (110M)
+%   \MillSimdSpeedupAtOneOneTen: simd speedup over seq at 1 threads (110M)
+%   \MillSimdEffAtOneOneTen: simd speedup over seq / p at 1 threads (110M)
+%   \MillSimdEffBWAtOneOneTen: simd effective bandwidth at 1 threads, GB/s (110M)
+%   \MillSimdToksAtTwoOneTen: simd tok/s at 2 threads (110M)
+%   \MillSimdSpeedupAtTwoOneTen: simd speedup over seq at 2 threads (110M)
+%   \MillSimdEffAtTwoOneTen: simd speedup over seq / p at 2 threads (110M)
+%   \MillSimdEffBWAtTwoOneTen: simd effective bandwidth at 2 threads, GB/s (110M)
+%   \MillSimdToksAtFourOneTen: simd tok/s at 4 threads (110M)
+%   \MillSimdSpeedupAtFourOneTen: simd speedup over seq at 4 threads (110M)
+%   \MillSimdEffAtFourOneTen: simd speedup over seq / p at 4 threads (110M)
+%   \MillSimdEffBWAtFourOneTen: simd effective bandwidth at 4 threads, GB/s (110M)
+%   \MillSimdToksAtEightOneTen: simd tok/s at 8 threads (110M)
+%   \MillSimdSpeedupAtEightOneTen: simd speedup over seq at 8 threads (110M)
+%   \MillSimdEffAtEightOneTen: simd speedup over seq / p at 8 threads (110M)
+%   \MillSimdEffBWAtEightOneTen: simd effective bandwidth at 8 threads, GB/s (110M)
+%   \MillSimdToksAtSixteenOneTen: simd tok/s at 16 threads (110M)
+%   \MillSimdSpeedupAtSixteenOneTen: simd speedup over seq at 16 threads (110M)
+%   \MillSimdEffAtSixteenOneTen: simd speedup over seq / p at 16 threads (110M)
+%   \MillSimdEffBWAtSixteenOneTen: simd effective bandwidth at 16 threads, GB/s (110M)
+%   \MillSimdToksAtThirtyTwoOneTen: simd tok/s at 32 threads (110M)
+%   \MillSimdSpeedupAtThirtyTwoOneTen: simd speedup over seq at 32 threads (110M)
+%   \MillSimdEffAtThirtyTwoOneTen: simd speedup over seq / p at 32 threads (110M)
+%   \MillSimdEffBWAtThirtyTwoOneTen: simd effective bandwidth at 32 threads, GB/s (110M)
+%   \MillSimdToksAtSixtyFourOneTen: simd tok/s at 64 threads (110M)
+%   \MillSimdSpeedupAtSixtyFourOneTen: simd speedup over seq at 64 threads (110M)
+%   \MillSimdEffAtSixtyFourOneTen: simd speedup over seq / p at 64 threads (110M)
+%   \MillSimdEffBWAtSixtyFourOneTen: simd effective bandwidth at 64 threads, GB/s (110M)
+%   \MillModelErrNodeThrFifteen: max |model/measured - 1| for p <= cores per NUMA node, thr (15M)
+%   \MillModelRatioMaxThrFifteen: model / measured at the max thread count, thr (15M)
+%   \MillModelErrNodeThrFortyTwo: max |model/measured - 1| for p <= cores per NUMA node, thr (42M)
+%   \MillModelRatioMaxThrFortyTwo: model / measured at the max thread count, thr (42M)
+%   \MillModelErrNodeThrOneTen: max |model/measured - 1| for p <= cores per NUMA node, thr (110M)
+%   \MillModelRatioMaxThrOneTen: model / measured at the max thread count, thr (110M)
+%   \MillModelErrNodeSimdFifteen: max |model/measured - 1| for p <= cores per NUMA node, simd (15M)
+%   \MillModelRatioMaxSimdFifteen: model / measured at the max thread count, simd (15M)
+%   \MillModelErrNodeSimdFortyTwo: max |model/measured - 1| for p <= cores per NUMA node, simd (42M)
+%   \MillModelRatioMaxSimdFortyTwo: model / measured at the max thread count, simd (42M)
+%   \MillModelErrNodeSimdOneTen: max |model/measured - 1| for p <= cores per NUMA node, simd (110M)
+%   \MillModelRatioMaxSimdOneTen: model / measured at the max thread count, simd (110M)
+%   \MillNumaThreadsMax: largest thread count measured in E6
+%   \MillNumaThrSpreadAtCores: E6 thr: largest (max/min - 1) over placements at the physical-core count, over models
+%   \MillNumaThrMmapToksFifteen: E6 thr tok/s, mmap placement, at NumaThreadsMax (15M)
+%   \MillNumaThrMmapToksFortyTwo: E6 thr tok/s, mmap placement, at NumaThreadsMax (42M)
+%   \MillNumaThrMmapToksOneTen: E6 thr tok/s, mmap placement, at NumaThreadsMax (110M)
+%   \MillNumaBestThrMmapToksFifteen: E6 best thr tok/s over threads, mmap placement (15M)
+%   \MillNumaBestThrMmapToksFortyTwo: E6 best thr tok/s over threads, mmap placement (42M)
+%   \MillNumaBestThrMmapToksOneTen: E6 best thr tok/s over threads, mmap placement (110M)
+%   \MillNumaBestThrMmapThreadsFifteen: thread count of the best E6 thr run, mmap placement (15M)
+%   \MillNumaBestThrMmapThreadsFortyTwo: thread count of the best E6 thr run, mmap placement (42M)
+%   \MillNumaBestThrMmapThreadsOneTen: thread count of the best E6 thr run, mmap placement (110M)
+%   \MillNumaThrInterleaveToksFifteen: E6 thr tok/s, interleave placement, at NumaThreadsMax (15M)
+%   \MillNumaThrInterleaveToksFortyTwo: E6 thr tok/s, interleave placement, at NumaThreadsMax (42M)
+%   \MillNumaThrInterleaveToksOneTen: E6 thr tok/s, interleave placement, at NumaThreadsMax (110M)
+%   \MillNumaBestThrInterleaveToksFifteen: E6 best thr tok/s over threads, interleave placement (15M)
+%   \MillNumaBestThrInterleaveToksFortyTwo: E6 best thr tok/s over threads, interleave placement (42M)
+%   \MillNumaBestThrInterleaveToksOneTen: E6 best thr tok/s over threads, interleave placement (110M)
+%   \MillNumaBestThrInterleaveThreadsFifteen: thread count of the best E6 thr run, interleave placement (15M)
+%   \MillNumaBestThrInterleaveThreadsFortyTwo: thread count of the best E6 thr run, interleave placement (42M)
+%   \MillNumaBestThrInterleaveThreadsOneTen: thread count of the best E6 thr run, interleave placement (110M)
+%   \MillNumaThrFirstTouchToksFifteen: E6 thr tok/s, first-touch placement, at NumaThreadsMax (15M)
+%   \MillNumaThrFirstTouchToksFortyTwo: E6 thr tok/s, first-touch placement, at NumaThreadsMax (42M)
+%   \MillNumaThrFirstTouchToksOneTen: E6 thr tok/s, first-touch placement, at NumaThreadsMax (110M)
+%   \MillNumaBestThrFirstTouchToksFifteen: E6 best thr tok/s over threads, first-touch placement (15M)
+%   \MillNumaBestThrFirstTouchToksFortyTwo: E6 best thr tok/s over threads, first-touch placement (42M)
+%   \MillNumaBestThrFirstTouchToksOneTen: E6 best thr tok/s over threads, first-touch placement (110M)
+%   \MillNumaBestThrFirstTouchThreadsFifteen: thread count of the best E6 thr run, first-touch placement (15M)
+%   \MillNumaBestThrFirstTouchThreadsFortyTwo: thread count of the best E6 thr run, first-touch placement (42M)
+%   \MillNumaBestThrFirstTouchThreadsOneTen: thread count of the best E6 thr run, first-touch placement (110M)
+%   \MillNumaThrFirstTouchOverMmapFifteen: E6 thr tok/s, first-touch / mmap, at NumaThreadsMax (15M)
+%   \MillNumaThrFirstTouchOverMmapFortyTwo: E6 thr tok/s, first-touch / mmap, at NumaThreadsMax (42M)
+%   \MillNumaThrFirstTouchOverMmapOneTen: E6 thr tok/s, first-touch / mmap, at NumaThreadsMax (110M)
+%   \MillNumaThrInterleaveOverMmapFifteen: E6 thr tok/s, interleave / mmap, at NumaThreadsMax (15M)
+%   \MillNumaThrInterleaveOverMmapFortyTwo: E6 thr tok/s, interleave / mmap, at NumaThreadsMax (42M)
+%   \MillNumaThrInterleaveOverMmapOneTen: E6 thr tok/s, interleave / mmap, at NumaThreadsMax (110M)
+%   \MillNumaSimdMmapToksFifteen: E6 simd tok/s, mmap placement, at NumaThreadsMax (15M)
+%   \MillNumaSimdMmapToksFortyTwo: E6 simd tok/s, mmap placement, at NumaThreadsMax (42M)
+%   \MillNumaSimdMmapToksOneTen: E6 simd tok/s, mmap placement, at NumaThreadsMax (110M)
+%   \MillNumaBestSimdMmapToksFifteen: E6 best simd tok/s over threads, mmap placement (15M)
+%   \MillNumaBestSimdMmapToksFortyTwo: E6 best simd tok/s over threads, mmap placement (42M)
+%   \MillNumaBestSimdMmapToksOneTen: E6 best simd tok/s over threads, mmap placement (110M)
+%   \MillNumaBestSimdMmapThreadsFifteen: thread count of the best E6 simd run, mmap placement (15M)
+%   \MillNumaBestSimdMmapThreadsFortyTwo: thread count of the best E6 simd run, mmap placement (42M)
+%   \MillNumaBestSimdMmapThreadsOneTen: thread count of the best E6 simd run, mmap placement (110M)
+%   \MillNumaSimdInterleaveToksFifteen: E6 simd tok/s, interleave placement, at NumaThreadsMax (15M)
+%   \MillNumaSimdInterleaveToksFortyTwo: E6 simd tok/s, interleave placement, at NumaThreadsMax (42M)
+%   \MillNumaSimdInterleaveToksOneTen: E6 simd tok/s, interleave placement, at NumaThreadsMax (110M)
+%   \MillNumaBestSimdInterleaveToksFifteen: E6 best simd tok/s over threads, interleave placement (15M)
+%   \MillNumaBestSimdInterleaveToksFortyTwo: E6 best simd tok/s over threads, interleave placement (42M)
+%   \MillNumaBestSimdInterleaveToksOneTen: E6 best simd tok/s over threads, interleave placement (110M)
+%   \MillNumaBestSimdInterleaveThreadsFifteen: thread count of the best E6 simd run, interleave placement (15M)
+%   \MillNumaBestSimdInterleaveThreadsFortyTwo: thread count of the best E6 simd run, interleave placement (42M)
+%   \MillNumaBestSimdInterleaveThreadsOneTen: thread count of the best E6 simd run, interleave placement (110M)
+%   \MillNumaSimdFirstTouchToksFifteen: E6 simd tok/s, first-touch placement, at NumaThreadsMax (15M)
+%   \MillNumaSimdFirstTouchToksFortyTwo: E6 simd tok/s, first-touch placement, at NumaThreadsMax (42M)
+%   \MillNumaSimdFirstTouchToksOneTen: E6 simd tok/s, first-touch placement, at NumaThreadsMax (110M)
+%   \MillNumaBestSimdFirstTouchToksFifteen: E6 best simd tok/s over threads, first-touch placement (15M)
+%   \MillNumaBestSimdFirstTouchToksFortyTwo: E6 best simd tok/s over threads, first-touch placement (42M)
+%   \MillNumaBestSimdFirstTouchToksOneTen: E6 best simd tok/s over threads, first-touch placement (110M)
+%   \MillNumaBestSimdFirstTouchThreadsFifteen: thread count of the best E6 simd run, first-touch placement (15M)
+%   \MillNumaBestSimdFirstTouchThreadsFortyTwo: thread count of the best E6 simd run, first-touch placement (42M)
+%   \MillNumaBestSimdFirstTouchThreadsOneTen: thread count of the best E6 simd run, first-touch placement (110M)
+%   \MillNumaSimdFirstTouchOverMmapFifteen: E6 simd tok/s, first-touch / mmap, at NumaThreadsMax (15M)
+%   \MillNumaSimdFirstTouchOverMmapFortyTwo: E6 simd tok/s, first-touch / mmap, at NumaThreadsMax (42M)
+%   \MillNumaSimdFirstTouchOverMmapOneTen: E6 simd tok/s, first-touch / mmap, at NumaThreadsMax (110M)
+%   \MillNumaSimdInterleaveOverMmapFifteen: E6 simd tok/s, interleave / mmap, at NumaThreadsMax (15M)
+%   \MillNumaSimdInterleaveOverMmapFortyTwo: E6 simd tok/s, interleave / mmap, at NumaThreadsMax (42M)
+%   \MillNumaSimdInterleaveOverMmapOneTen: E6 simd tok/s, interleave / mmap, at NumaThreadsMax (110M)
+%   \MillNumaCeilToksFifteen: E6 ceiling (STREAM read at NumaThreadsMax / bytes per token), tok/s (15M)
+%   \MillNumaCeilToksFortyTwo: E6 ceiling (STREAM read at NumaThreadsMax / bytes per token), tok/s (42M)
+%   \MillNumaCeilToksOneTen: E6 ceiling (STREAM read at NumaThreadsMax / bytes per token), tok/s (110M)
+%   \MillNumaEffBWBestFirstTouchSimdFifteen: effective GB/s of the best E6 first-touch simd run (15M)
+%   \MillNumaEffBWBestFirstTouchSimdFortyTwo: effective GB/s of the best E6 first-touch simd run (42M)
+%   \MillNumaEffBWBestFirstTouchSimdOneTen: effective GB/s of the best E6 first-touch simd run (110M)
+%   \MillNumaPctCeilBestFirstTouchSimdFifteen: best E6 first-touch simd as % of the E6 ceiling at its thread count (15M)
+%   \MillNumaPctCeilBestFirstTouchSimdFortyTwo: best E6 first-touch simd as % of the E6 ceiling at its thread count (42M)
+%   \MillNumaPctCeilBestFirstTouchSimdOneTen: best E6 first-touch simd as % of the E6 ceiling at its thread count (110M)
+%   \MillNumaMmapTopNodePctFifteen: E6 mmap: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (15M)
+%   \MillNumaMmapTopNodePctFortyTwo: E6 mmap: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (42M)
+%   \MillNumaMmapTopNodePctOneTen: E6 mmap: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (110M)
+%   \MillNumaMmapTopNodeFifteen: E6 mmap: id of the most-loaded NUMA node (15M)
+%   \MillNumaMmapTopNodeFortyTwo: E6 mmap: id of the most-loaded NUMA node (42M)
+%   \MillNumaMmapTopNodeOneTen: E6 mmap: id of the most-loaded NUMA node (110M)
+%   \MillNumaInterleaveTopNodePctFifteen: E6 interleave: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (15M)
+%   \MillNumaInterleaveTopNodePctFortyTwo: E6 interleave: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (42M)
+%   \MillNumaInterleaveTopNodePctOneTen: E6 interleave: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (110M)
+%   \MillNumaInterleaveTopNodeFifteen: E6 interleave: id of the most-loaded NUMA node (15M)
+%   \MillNumaInterleaveTopNodeFortyTwo: E6 interleave: id of the most-loaded NUMA node (42M)
+%   \MillNumaInterleaveTopNodeOneTen: E6 interleave: id of the most-loaded NUMA node (110M)
+%   \MillNumaFirstTouchTopNodePctFifteen: E6 first-touch: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (15M)
+%   \MillNumaFirstTouchTopNodePctFortyTwo: E6 first-touch: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (42M)
+%   \MillNumaFirstTouchTopNodePctOneTen: E6 first-touch: share of weight pages on the most-loaded node (known nodes only; largest E6 thread count, simd else thr) (110M)
+%   \MillNumaFirstTouchTopNodeFifteen: E6 first-touch: id of the most-loaded NUMA node (15M)
+%   \MillNumaFirstTouchTopNodeFortyTwo: E6 first-touch: id of the most-loaded NUMA node (42M)
+%   \MillNumaFirstTouchTopNodeOneTen: E6 first-touch: id of the most-loaded NUMA node (110M)
+%   \MillNumaFirstTouchNodesFifteen: E6 first-touch: number of NUMA nodes holding weight pages (15M)
+%   \MillNumaFirstTouchNodesFortyTwo: E6 first-touch: number of NUMA nodes holding weight pages (42M)
+%   \MillNumaFirstTouchNodesOneTen: E6 first-touch: number of NUMA nodes holding weight pages (110M)
+%   \MillNumaMmapNodesFifteen: E6 mmap: number of NUMA nodes holding weight pages (15M)
+%   \MillNumaMmapNodesFortyTwo: E6 mmap: number of NUMA nodes holding weight pages (42M)
+%   \MillNumaMmapNodesOneTen: E6 mmap: number of NUMA nodes holding weight pages (110M)
+%   \MillNumaThrMmapToksAtEightFifteen: E6 thr tok/s, mmap, 8 threads (15M)
+%   \MillNumaThrInterleaveToksAtEightFifteen: E6 thr tok/s, interleave, 8 threads (15M)
+%   \MillNumaThrFirstTouchToksAtEightFifteen: E6 thr tok/s, first-touch, 8 threads (15M)
+%   \MillNumaThrFirstTouchOverMmapAtEightFifteen: E6 thr first-touch / mmap at 8 threads (15M)
+%   \MillNumaThrInterleaveOverMmapAtEightFifteen: E6 thr interleave / mmap at 8 threads (15M)
+%   \MillNumaPctCeilThrFirstTouchAtEightFifteen: E6 thr first-touch as % of STREAM read(8) / bytes (15M)
+%   \MillNumaThrMmapToksAtSixteenFifteen: E6 thr tok/s, mmap, 16 threads (15M)
+%   \MillNumaThrInterleaveToksAtSixteenFifteen: E6 thr tok/s, interleave, 16 threads (15M)
+%   \MillNumaThrFirstTouchToksAtSixteenFifteen: E6 thr tok/s, first-touch, 16 threads (15M)
+%   \MillNumaThrFirstTouchOverMmapAtSixteenFifteen: E6 thr first-touch / mmap at 16 threads (15M)
+%   \MillNumaThrInterleaveOverMmapAtSixteenFifteen: E6 thr interleave / mmap at 16 threads (15M)
+%   \MillNumaPctCeilThrFirstTouchAtSixteenFifteen: E6 thr first-touch as % of STREAM read(16) / bytes (15M)
+%   \MillNumaThrMmapToksAtThirtyTwoFifteen: E6 thr tok/s, mmap, 32 threads (15M)
+%   \MillNumaThrInterleaveToksAtThirtyTwoFifteen: E6 thr tok/s, interleave, 32 threads (15M)
+%   \MillNumaThrFirstTouchToksAtThirtyTwoFifteen: E6 thr tok/s, first-touch, 32 threads (15M)
+%   \MillNumaThrFirstTouchOverMmapAtThirtyTwoFifteen: E6 thr first-touch / mmap at 32 threads (15M)
+%   \MillNumaThrInterleaveOverMmapAtThirtyTwoFifteen: E6 thr interleave / mmap at 32 threads (15M)
+%   \MillNumaPctCeilThrFirstTouchAtThirtyTwoFifteen: E6 thr first-touch as % of STREAM read(32) / bytes (15M)
+%   \MillNumaThrMmapToksAtSixtyFourFifteen: E6 thr tok/s, mmap, 64 threads (15M)
+%   \MillNumaThrInterleaveToksAtSixtyFourFifteen: E6 thr tok/s, interleave, 64 threads (15M)
+%   \MillNumaThrFirstTouchToksAtSixtyFourFifteen: E6 thr tok/s, first-touch, 64 threads (15M)
+%   \MillNumaThrFirstTouchOverMmapAtSixtyFourFifteen: E6 thr first-touch / mmap at 64 threads (15M)
+%   \MillNumaThrInterleaveOverMmapAtSixtyFourFifteen: E6 thr interleave / mmap at 64 threads (15M)
+%   \MillNumaPctCeilThrFirstTouchAtSixtyFourFifteen: E6 thr first-touch as % of STREAM read(64) / bytes (15M)
+%   \MillNumaThrFirstTouchSpeedupFifteen: best E6 thr first-touch tok/s / E1 seq tok/s (15M)
+%   \MillNumaThrFirstTouchEffFifteen: best E6 thr first-touch speedup over seq / p (15M)
+%   \MillNumaSimdMmapToksAtEightFifteen: E6 simd tok/s, mmap, 8 threads (15M)
+%   \MillNumaSimdInterleaveToksAtEightFifteen: E6 simd tok/s, interleave, 8 threads (15M)
+%   \MillNumaSimdFirstTouchToksAtEightFifteen: E6 simd tok/s, first-touch, 8 threads (15M)
+%   \MillNumaSimdFirstTouchOverMmapAtEightFifteen: E6 simd first-touch / mmap at 8 threads (15M)
+%   \MillNumaSimdInterleaveOverMmapAtEightFifteen: E6 simd interleave / mmap at 8 threads (15M)
+%   \MillNumaPctCeilSimdFirstTouchAtEightFifteen: E6 simd first-touch as % of STREAM read(8) / bytes (15M)
+%   \MillNumaSimdMmapToksAtSixteenFifteen: E6 simd tok/s, mmap, 16 threads (15M)
+%   \MillNumaSimdInterleaveToksAtSixteenFifteen: E6 simd tok/s, interleave, 16 threads (15M)
+%   \MillNumaSimdFirstTouchToksAtSixteenFifteen: E6 simd tok/s, first-touch, 16 threads (15M)
+%   \MillNumaSimdFirstTouchOverMmapAtSixteenFifteen: E6 simd first-touch / mmap at 16 threads (15M)
+%   \MillNumaSimdInterleaveOverMmapAtSixteenFifteen: E6 simd interleave / mmap at 16 threads (15M)
+%   \MillNumaPctCeilSimdFirstTouchAtSixteenFifteen: E6 simd first-touch as % of STREAM read(16) / bytes (15M)
+%   \MillNumaSimdMmapToksAtThirtyTwoFifteen: E6 simd tok/s, mmap, 32 threads (15M)
+%   \MillNumaSimdInterleaveToksAtThirtyTwoFifteen: E6 simd tok/s, interleave, 32 threads (15M)
+%   \MillNumaSimdFirstTouchToksAtThirtyTwoFifteen: E6 simd tok/s, first-touch, 32 threads (15M)
+%   \MillNumaSimdFirstTouchOverMmapAtThirtyTwoFifteen: E6 simd first-touch / mmap at 32 threads (15M)
+%   \MillNumaSimdInterleaveOverMmapAtThirtyTwoFifteen: E6 simd interleave / mmap at 32 threads (15M)
+%   \MillNumaPctCeilSimdFirstTouchAtThirtyTwoFifteen: E6 simd first-touch as % of STREAM read(32) / bytes (15M)
+%   \MillNumaSimdMmapToksAtSixtyFourFifteen: E6 simd tok/s, mmap, 64 threads (15M)
+%   \MillNumaSimdInterleaveToksAtSixtyFourFifteen: E6 simd tok/s, interleave, 64 threads (15M)
+%   \MillNumaSimdFirstTouchToksAtSixtyFourFifteen: E6 simd tok/s, first-touch, 64 threads (15M)
+%   \MillNumaSimdFirstTouchOverMmapAtSixtyFourFifteen: E6 simd first-touch / mmap at 64 threads (15M)
+%   \MillNumaSimdInterleaveOverMmapAtSixtyFourFifteen: E6 simd interleave / mmap at 64 threads (15M)
+%   \MillNumaPctCeilSimdFirstTouchAtSixtyFourFifteen: E6 simd first-touch as % of STREAM read(64) / bytes (15M)
+%   \MillNumaSimdFirstTouchSpeedupFifteen: best E6 simd first-touch tok/s / E1 seq tok/s (15M)
+%   \MillNumaSimdFirstTouchEffFifteen: best E6 simd first-touch speedup over seq / p (15M)
+%   \MillNumaCeilToksAtEightFifteen: E6 ceiling STREAM read(8) / bytes per token (15M)
+%   \MillNumaCeilToksAtSixteenFifteen: E6 ceiling STREAM read(16) / bytes per token (15M)
+%   \MillNumaCeilToksAtThirtyTwoFifteen: E6 ceiling STREAM read(32) / bytes per token (15M)
+%   \MillNumaCeilToksAtSixtyFourFifteen: E6 ceiling STREAM read(64) / bytes per token (15M)
+%   \MillBestCpuToksFifteen: best CPU tok/s over E1 and E6 (15M)
+%   \MillCudaOverBestCpuFifteen: best cuda / best CPU over E1 and E6 (15M)
+%   \MillNumaThrMmapToksAtEightFortyTwo: E6 thr tok/s, mmap, 8 threads (42M)
+%   \MillNumaThrInterleaveToksAtEightFortyTwo: E6 thr tok/s, interleave, 8 threads (42M)
+%   \MillNumaThrFirstTouchToksAtEightFortyTwo: E6 thr tok/s, first-touch, 8 threads (42M)
+%   \MillNumaThrFirstTouchOverMmapAtEightFortyTwo: E6 thr first-touch / mmap at 8 threads (42M)
+%   \MillNumaThrInterleaveOverMmapAtEightFortyTwo: E6 thr interleave / mmap at 8 threads (42M)
+%   \MillNumaPctCeilThrFirstTouchAtEightFortyTwo: E6 thr first-touch as % of STREAM read(8) / bytes (42M)
+%   \MillNumaThrMmapToksAtSixteenFortyTwo: E6 thr tok/s, mmap, 16 threads (42M)
+%   \MillNumaThrInterleaveToksAtSixteenFortyTwo: E6 thr tok/s, interleave, 16 threads (42M)
+%   \MillNumaThrFirstTouchToksAtSixteenFortyTwo: E6 thr tok/s, first-touch, 16 threads (42M)
+%   \MillNumaThrFirstTouchOverMmapAtSixteenFortyTwo: E6 thr first-touch / mmap at 16 threads (42M)
+%   \MillNumaThrInterleaveOverMmapAtSixteenFortyTwo: E6 thr interleave / mmap at 16 threads (42M)
+%   \MillNumaPctCeilThrFirstTouchAtSixteenFortyTwo: E6 thr first-touch as % of STREAM read(16) / bytes (42M)
+%   \MillNumaThrMmapToksAtThirtyTwoFortyTwo: E6 thr tok/s, mmap, 32 threads (42M)
+%   \MillNumaThrInterleaveToksAtThirtyTwoFortyTwo: E6 thr tok/s, interleave, 32 threads (42M)
+%   \MillNumaThrFirstTouchToksAtThirtyTwoFortyTwo: E6 thr tok/s, first-touch, 32 threads (42M)
+%   \MillNumaThrFirstTouchOverMmapAtThirtyTwoFortyTwo: E6 thr first-touch / mmap at 32 threads (42M)
+%   \MillNumaThrInterleaveOverMmapAtThirtyTwoFortyTwo: E6 thr interleave / mmap at 32 threads (42M)
+%   \MillNumaPctCeilThrFirstTouchAtThirtyTwoFortyTwo: E6 thr first-touch as % of STREAM read(32) / bytes (42M)
+%   \MillNumaThrMmapToksAtSixtyFourFortyTwo: E6 thr tok/s, mmap, 64 threads (42M)
+%   \MillNumaThrInterleaveToksAtSixtyFourFortyTwo: E6 thr tok/s, interleave, 64 threads (42M)
+%   \MillNumaThrFirstTouchToksAtSixtyFourFortyTwo: E6 thr tok/s, first-touch, 64 threads (42M)
+%   \MillNumaThrFirstTouchOverMmapAtSixtyFourFortyTwo: E6 thr first-touch / mmap at 64 threads (42M)
+%   \MillNumaThrInterleaveOverMmapAtSixtyFourFortyTwo: E6 thr interleave / mmap at 64 threads (42M)
+%   \MillNumaPctCeilThrFirstTouchAtSixtyFourFortyTwo: E6 thr first-touch as % of STREAM read(64) / bytes (42M)
+%   \MillNumaThrFirstTouchSpeedupFortyTwo: best E6 thr first-touch tok/s / E1 seq tok/s (42M)
+%   \MillNumaThrFirstTouchEffFortyTwo: best E6 thr first-touch speedup over seq / p (42M)
+%   \MillNumaSimdMmapToksAtEightFortyTwo: E6 simd tok/s, mmap, 8 threads (42M)
+%   \MillNumaSimdInterleaveToksAtEightFortyTwo: E6 simd tok/s, interleave, 8 threads (42M)
+%   \MillNumaSimdFirstTouchToksAtEightFortyTwo: E6 simd tok/s, first-touch, 8 threads (42M)
+%   \MillNumaSimdFirstTouchOverMmapAtEightFortyTwo: E6 simd first-touch / mmap at 8 threads (42M)
+%   \MillNumaSimdInterleaveOverMmapAtEightFortyTwo: E6 simd interleave / mmap at 8 threads (42M)
+%   \MillNumaPctCeilSimdFirstTouchAtEightFortyTwo: E6 simd first-touch as % of STREAM read(8) / bytes (42M)
+%   \MillNumaSimdMmapToksAtSixteenFortyTwo: E6 simd tok/s, mmap, 16 threads (42M)
+%   \MillNumaSimdInterleaveToksAtSixteenFortyTwo: E6 simd tok/s, interleave, 16 threads (42M)
+%   \MillNumaSimdFirstTouchToksAtSixteenFortyTwo: E6 simd tok/s, first-touch, 16 threads (42M)
+%   \MillNumaSimdFirstTouchOverMmapAtSixteenFortyTwo: E6 simd first-touch / mmap at 16 threads (42M)
+%   \MillNumaSimdInterleaveOverMmapAtSixteenFortyTwo: E6 simd interleave / mmap at 16 threads (42M)
+%   \MillNumaPctCeilSimdFirstTouchAtSixteenFortyTwo: E6 simd first-touch as % of STREAM read(16) / bytes (42M)
+%   \MillNumaSimdMmapToksAtThirtyTwoFortyTwo: E6 simd tok/s, mmap, 32 threads (42M)
+%   \MillNumaSimdInterleaveToksAtThirtyTwoFortyTwo: E6 simd tok/s, interleave, 32 threads (42M)
+%   \MillNumaSimdFirstTouchToksAtThirtyTwoFortyTwo: E6 simd tok/s, first-touch, 32 threads (42M)
+%   \MillNumaSimdFirstTouchOverMmapAtThirtyTwoFortyTwo: E6 simd first-touch / mmap at 32 threads (42M)
+%   \MillNumaSimdInterleaveOverMmapAtThirtyTwoFortyTwo: E6 simd interleave / mmap at 32 threads (42M)
+%   \MillNumaPctCeilSimdFirstTouchAtThirtyTwoFortyTwo: E6 simd first-touch as % of STREAM read(32) / bytes (42M)
+%   \MillNumaSimdMmapToksAtSixtyFourFortyTwo: E6 simd tok/s, mmap, 64 threads (42M)
+%   \MillNumaSimdInterleaveToksAtSixtyFourFortyTwo: E6 simd tok/s, interleave, 64 threads (42M)
+%   \MillNumaSimdFirstTouchToksAtSixtyFourFortyTwo: E6 simd tok/s, first-touch, 64 threads (42M)
+%   \MillNumaSimdFirstTouchOverMmapAtSixtyFourFortyTwo: E6 simd first-touch / mmap at 64 threads (42M)
+%   \MillNumaSimdInterleaveOverMmapAtSixtyFourFortyTwo: E6 simd interleave / mmap at 64 threads (42M)
+%   \MillNumaPctCeilSimdFirstTouchAtSixtyFourFortyTwo: E6 simd first-touch as % of STREAM read(64) / bytes (42M)
+%   \MillNumaSimdFirstTouchSpeedupFortyTwo: best E6 simd first-touch tok/s / E1 seq tok/s (42M)
+%   \MillNumaSimdFirstTouchEffFortyTwo: best E6 simd first-touch speedup over seq / p (42M)
+%   \MillNumaCeilToksAtEightFortyTwo: E6 ceiling STREAM read(8) / bytes per token (42M)
+%   \MillNumaCeilToksAtSixteenFortyTwo: E6 ceiling STREAM read(16) / bytes per token (42M)
+%   \MillNumaCeilToksAtThirtyTwoFortyTwo: E6 ceiling STREAM read(32) / bytes per token (42M)
+%   \MillNumaCeilToksAtSixtyFourFortyTwo: E6 ceiling STREAM read(64) / bytes per token (42M)
+%   \MillBestCpuToksFortyTwo: best CPU tok/s over E1 and E6 (42M)
+%   \MillCudaOverBestCpuFortyTwo: best cuda / best CPU over E1 and E6 (42M)
+%   \MillNumaTokenMsFortyTwo: ms per token, best E6 first-touch simd (42M)
+%   \MillNumaStreamMsFortyTwo: bytes per token / STREAM read at that thread count, ms (42M)
+%   \MillNumaThrMmapToksAtEightOneTen: E6 thr tok/s, mmap, 8 threads (110M)
+%   \MillNumaThrInterleaveToksAtEightOneTen: E6 thr tok/s, interleave, 8 threads (110M)
+%   \MillNumaThrFirstTouchToksAtEightOneTen: E6 thr tok/s, first-touch, 8 threads (110M)
+%   \MillNumaThrFirstTouchOverMmapAtEightOneTen: E6 thr first-touch / mmap at 8 threads (110M)
+%   \MillNumaThrInterleaveOverMmapAtEightOneTen: E6 thr interleave / mmap at 8 threads (110M)
+%   \MillNumaPctCeilThrFirstTouchAtEightOneTen: E6 thr first-touch as % of STREAM read(8) / bytes (110M)
+%   \MillNumaThrMmapToksAtSixteenOneTen: E6 thr tok/s, mmap, 16 threads (110M)
+%   \MillNumaThrInterleaveToksAtSixteenOneTen: E6 thr tok/s, interleave, 16 threads (110M)
+%   \MillNumaThrFirstTouchToksAtSixteenOneTen: E6 thr tok/s, first-touch, 16 threads (110M)
+%   \MillNumaThrFirstTouchOverMmapAtSixteenOneTen: E6 thr first-touch / mmap at 16 threads (110M)
+%   \MillNumaThrInterleaveOverMmapAtSixteenOneTen: E6 thr interleave / mmap at 16 threads (110M)
+%   \MillNumaPctCeilThrFirstTouchAtSixteenOneTen: E6 thr first-touch as % of STREAM read(16) / bytes (110M)
+%   \MillNumaThrMmapToksAtThirtyTwoOneTen: E6 thr tok/s, mmap, 32 threads (110M)
+%   \MillNumaThrInterleaveToksAtThirtyTwoOneTen: E6 thr tok/s, interleave, 32 threads (110M)
+%   \MillNumaThrFirstTouchToksAtThirtyTwoOneTen: E6 thr tok/s, first-touch, 32 threads (110M)
+%   \MillNumaThrFirstTouchOverMmapAtThirtyTwoOneTen: E6 thr first-touch / mmap at 32 threads (110M)
+%   \MillNumaThrInterleaveOverMmapAtThirtyTwoOneTen: E6 thr interleave / mmap at 32 threads (110M)
+%   \MillNumaPctCeilThrFirstTouchAtThirtyTwoOneTen: E6 thr first-touch as % of STREAM read(32) / bytes (110M)
+%   \MillNumaThrMmapToksAtSixtyFourOneTen: E6 thr tok/s, mmap, 64 threads (110M)
+%   \MillNumaThrInterleaveToksAtSixtyFourOneTen: E6 thr tok/s, interleave, 64 threads (110M)
+%   \MillNumaThrFirstTouchToksAtSixtyFourOneTen: E6 thr tok/s, first-touch, 64 threads (110M)
+%   \MillNumaThrFirstTouchOverMmapAtSixtyFourOneTen: E6 thr first-touch / mmap at 64 threads (110M)
+%   \MillNumaThrInterleaveOverMmapAtSixtyFourOneTen: E6 thr interleave / mmap at 64 threads (110M)
+%   \MillNumaPctCeilThrFirstTouchAtSixtyFourOneTen: E6 thr first-touch as % of STREAM read(64) / bytes (110M)
+%   \MillNumaThrFirstTouchSpeedupOneTen: best E6 thr first-touch tok/s / E1 seq tok/s (110M)
+%   \MillNumaThrFirstTouchEffOneTen: best E6 thr first-touch speedup over seq / p (110M)
+%   \MillNumaSimdMmapToksAtEightOneTen: E6 simd tok/s, mmap, 8 threads (110M)
+%   \MillNumaSimdInterleaveToksAtEightOneTen: E6 simd tok/s, interleave, 8 threads (110M)
+%   \MillNumaSimdFirstTouchToksAtEightOneTen: E6 simd tok/s, first-touch, 8 threads (110M)
+%   \MillNumaSimdFirstTouchOverMmapAtEightOneTen: E6 simd first-touch / mmap at 8 threads (110M)
+%   \MillNumaSimdInterleaveOverMmapAtEightOneTen: E6 simd interleave / mmap at 8 threads (110M)
+%   \MillNumaPctCeilSimdFirstTouchAtEightOneTen: E6 simd first-touch as % of STREAM read(8) / bytes (110M)
+%   \MillNumaSimdMmapToksAtSixteenOneTen: E6 simd tok/s, mmap, 16 threads (110M)
+%   \MillNumaSimdInterleaveToksAtSixteenOneTen: E6 simd tok/s, interleave, 16 threads (110M)
+%   \MillNumaSimdFirstTouchToksAtSixteenOneTen: E6 simd tok/s, first-touch, 16 threads (110M)
+%   \MillNumaSimdFirstTouchOverMmapAtSixteenOneTen: E6 simd first-touch / mmap at 16 threads (110M)
+%   \MillNumaSimdInterleaveOverMmapAtSixteenOneTen: E6 simd interleave / mmap at 16 threads (110M)
+%   \MillNumaPctCeilSimdFirstTouchAtSixteenOneTen: E6 simd first-touch as % of STREAM read(16) / bytes (110M)
+%   \MillNumaSimdMmapToksAtThirtyTwoOneTen: E6 simd tok/s, mmap, 32 threads (110M)
+%   \MillNumaSimdInterleaveToksAtThirtyTwoOneTen: E6 simd tok/s, interleave, 32 threads (110M)
+%   \MillNumaSimdFirstTouchToksAtThirtyTwoOneTen: E6 simd tok/s, first-touch, 32 threads (110M)
+%   \MillNumaSimdFirstTouchOverMmapAtThirtyTwoOneTen: E6 simd first-touch / mmap at 32 threads (110M)
+%   \MillNumaSimdInterleaveOverMmapAtThirtyTwoOneTen: E6 simd interleave / mmap at 32 threads (110M)
+%   \MillNumaPctCeilSimdFirstTouchAtThirtyTwoOneTen: E6 simd first-touch as % of STREAM read(32) / bytes (110M)
+%   \MillNumaSimdMmapToksAtSixtyFourOneTen: E6 simd tok/s, mmap, 64 threads (110M)
+%   \MillNumaSimdInterleaveToksAtSixtyFourOneTen: E6 simd tok/s, interleave, 64 threads (110M)
+%   \MillNumaSimdFirstTouchToksAtSixtyFourOneTen: E6 simd tok/s, first-touch, 64 threads (110M)
+%   \MillNumaSimdFirstTouchOverMmapAtSixtyFourOneTen: E6 simd first-touch / mmap at 64 threads (110M)
+%   \MillNumaSimdInterleaveOverMmapAtSixtyFourOneTen: E6 simd interleave / mmap at 64 threads (110M)
+%   \MillNumaPctCeilSimdFirstTouchAtSixtyFourOneTen: E6 simd first-touch as % of STREAM read(64) / bytes (110M)
+%   \MillNumaSimdFirstTouchSpeedupOneTen: best E6 simd first-touch tok/s / E1 seq tok/s (110M)
+%   \MillNumaSimdFirstTouchEffOneTen: best E6 simd first-touch speedup over seq / p (110M)
+%   \MillNumaCeilToksAtEightOneTen: E6 ceiling STREAM read(8) / bytes per token (110M)
+%   \MillNumaCeilToksAtSixteenOneTen: E6 ceiling STREAM read(16) / bytes per token (110M)
+%   \MillNumaCeilToksAtThirtyTwoOneTen: E6 ceiling STREAM read(32) / bytes per token (110M)
+%   \MillNumaCeilToksAtSixtyFourOneTen: E6 ceiling STREAM read(64) / bytes per token (110M)
+%   \MillBestCpuToksOneTen: best CPU tok/s over E1 and E6 (110M)
+%   \MillCudaOverBestCpuOneTen: best cuda / best CPU over E1 and E6 (110M)
+%   \MillNumaTokenMsOneTen: ms per token, best E6 first-touch simd (110M)
+%   \MillNumaStreamMsOneTen: bytes per token / STREAM read at that thread count, ms (110M)
+
+\newcommand{\MillParamsFifteen}{15.2}
+\newcommand{\MillParamsFortyTwo}{41.7}
+\newcommand{\MillParamsOneTen}{109.5}
+\newcommand{\MillBytesPerTokenMBFifteen}{63}
+\newcommand{\MillBytesPerTokenMBFortyTwo}{171}
+\newcommand{\MillBytesPerTokenMBOneTen}{447}
+\newcommand{\MillAIFifteen}{0.50}
+\newcommand{\MillAIFortyTwo}{0.50}
+\newcommand{\MillAIOneTen}{0.50}
+\newcommand{\MillSeqToksFifteen}{73.9}
+\newcommand{\MillSeqToksFortyTwo}{26.4}
+\newcommand{\MillSeqToksOneTen}{9.9}
+\newcommand{\MillThrOneToksFifteen}{70.5}
+\newcommand{\MillThrOneToksFortyTwo}{26.2}
+\newcommand{\MillThrOneToksOneTen}{9.9}
+\newcommand{\MillSeqEffBWFifteen}{4.6}
+\newcommand{\MillSeqEffBWFortyTwo}{4.5}
+\newcommand{\MillSeqEffBWOneTen}{4.4}
+\newcommand{\MillSimdOneEffBWFifteen}{7.7}
+\newcommand{\MillSimdOneEffBWFortyTwo}{10.3}
+\newcommand{\MillSimdOneEffBWOneTen}{17.1}
+\newcommand{\MillRegionsFifteen}{49}
+\newcommand{\MillRegionsFortyTwo}{65}
+\newcommand{\MillRegionsOneTen}{97}
+\newcommand{\MillBestThrToksFifteen}{1649}
+\newcommand{\MillBestThrToksFortyTwo}{695}
+\newcommand{\MillBestThrToksOneTen}{85.9}
+\newcommand{\MillBestThrThreadsFifteen}{64}
+\newcommand{\MillBestThrThreadsFortyTwo}{64}
+\newcommand{\MillBestThrThreadsOneTen}{16}
+\newcommand{\MillBestThrSpeedupFifteen}{22.3}
+\newcommand{\MillBestThrSpeedupFortyTwo}{26.3}
+\newcommand{\MillBestThrSpeedupOneTen}{8.7}
+\newcommand{\MillEffAtCoresFifteen}{35\%}
+\newcommand{\MillEffAtCoresFortyTwo}{41\%}
+\newcommand{\MillEffAtCoresOneTen}{10\%}
+\newcommand{\MillEffAtMaxFifteen}{35\%}
+\newcommand{\MillEffAtMaxFortyTwo}{41\%}
+\newcommand{\MillEffAtMaxOneTen}{10\%}
+\newcommand{\MillSimdOneToksFifteen}{123}
+\newcommand{\MillSimdOneToksFortyTwo}{60.2}
+\newcommand{\MillSimdOneToksOneTen}{38.2}
+\newcommand{\MillSimdOneSpeedupFifteen}{1.7}
+\newcommand{\MillSimdOneSpeedupFortyTwo}{2.3}
+\newcommand{\MillSimdOneSpeedupOneTen}{3.9}
+\newcommand{\MillBestSimdToksFifteen}{3176}
+\newcommand{\MillBestSimdToksFortyTwo}{903}
+\newcommand{\MillBestSimdToksOneTen}{87.3}
+\newcommand{\MillBestSimdThreadsFifteen}{32}
+\newcommand{\MillBestSimdThreadsFortyTwo}{64}
+\newcommand{\MillBestSimdThreadsOneTen}{16}
+\newcommand{\MillBestSimdSpeedupFifteen}{43.0}
+\newcommand{\MillBestSimdSpeedupFortyTwo}{34.2}
+\newcommand{\MillBestSimdSpeedupOneTen}{8.8}
+\newcommand{\MillBestCudaToksFifteen}{3030}
+\newcommand{\MillBestCudaToksFortyTwo}{1837}
+\newcommand{\MillBestCudaToksOneTen}{990}
+\newcommand{\MillCudaEffBWFifteen}{189}
+\newcommand{\MillCudaEffBWFortyTwo}{314}
+\newcommand{\MillCudaEffBWOneTen}{443}
+\newcommand{\MillCudaOverSimdBestFifteen}{0.95}
+\newcommand{\MillCudaOverSimdBestFortyTwo}{2.03}
+\newcommand{\MillCudaOverSimdBestOneTen}{11.35}
+\newcommand{\MillSimdOverThrBestFifteen}{1.93}
+\newcommand{\MillSimdOverThrBestFortyTwo}{1.30}
+\newcommand{\MillSimdOverThrBestOneTen}{1.02}
+\newcommand{\MillSimdOverThrOneFifteen}{1.75}
+\newcommand{\MillSimdOverThrOneFortyTwo}{2.30}
+\newcommand{\MillSimdOverThrOneOneTen}{3.86}
+\newcommand{\MillFmeasFifteen}{0.58\%}
+\newcommand{\MillFmeasFortyTwo}{0.41\%}
+\newcommand{\MillFmeasOneTen}{0.33\%}
+\newcommand{\MillMatmulShareFifteen}{95.1\%}
+\newcommand{\MillMatmulShareFortyTwo}{97.0\%}
+\newcommand{\MillMatmulShareOneTen}{97.9\%}
+\newcommand{\MillAttnShareFifteen}{4.3\%}
+\newcommand{\MillAttnShareFortyTwo}{2.6\%}
+\newcommand{\MillAttnShareOneTen}{1.8\%}
+\newcommand{\MillFfitFifteen}{6.74\%}
+\newcommand{\MillFfitFortyTwo}{4.21\%}
+\newcommand{\MillFfitOneTen}{7.05\%}
+\newcommand{\MillFfitCoresFifteen}{6.74\%}
+\newcommand{\MillFfitCoresFortyTwo}{4.21\%}
+\newcommand{\MillFfitCoresOneTen}{7.05\%}
+\newcommand{\MillAmdahlBoundFifteen}{173}
+\newcommand{\MillAmdahlBoundFortyTwo}{245}
+\newcommand{\MillAmdahlBoundOneTen}{300}
+\newcommand{\MillSerialMsAtOneOneTen}{0.338}
+\newcommand{\MillAttnMsAtOneOneTen}{1.78}
+\newcommand{\MillSerialMsAtTwoOneTen}{0.335}
+\newcommand{\MillAttnMsAtTwoOneTen}{1.12}
+\newcommand{\MillSerialMsAtFourOneTen}{0.333}
+\newcommand{\MillAttnMsAtFourOneTen}{0.74}
+\newcommand{\MillSerialMsAtEightOneTen}{0.327}
+\newcommand{\MillAttnMsAtEightOneTen}{0.60}
+\newcommand{\MillSerialMsAtSixteenOneTen}{0.361}
+\newcommand{\MillAttnMsAtSixteenOneTen}{0.47}
+\newcommand{\MillSerialMsAtThirtyTwoOneTen}{0.387}
+\newcommand{\MillAttnMsAtThirtyTwoOneTen}{0.59}
+\newcommand{\MillSerialMsAtSixtyFourOneTen}{0.466}
+\newcommand{\MillAttnMsAtSixtyFourOneTen}{1.25}
+\newcommand{\MillSerialMsAtOneFifteen}{0.082}
+\newcommand{\MillAttnMsAtOneFifteen}{0.61}
+\newcommand{\MillSerialMsAtTwoFifteen}{0.082}
+\newcommand{\MillAttnMsAtTwoFifteen}{0.34}
+\newcommand{\MillSerialMsAtFourFifteen}{0.082}
+\newcommand{\MillAttnMsAtFourFifteen}{0.25}
+\newcommand{\MillSerialMsAtEightFifteen}{0.089}
+\newcommand{\MillAttnMsAtEightFifteen}{0.18}
+\newcommand{\MillSerialMsAtSixteenFifteen}{0.085}
+\newcommand{\MillAttnMsAtSixteenFifteen}{0.09}
+\newcommand{\MillSerialMsAtThirtyTwoFifteen}{0.089}
+\newcommand{\MillAttnMsAtThirtyTwoFifteen}{0.05}
+\newcommand{\MillSerialMsAtSixtyFourFifteen}{0.101}
+\newcommand{\MillAttnMsAtSixtyFourFifteen}{0.06}
+\newcommand{\MillSerialMsAtOneFortyTwo}{0.154}
+\newcommand{\MillAttnMsAtOneFortyTwo}{0.98}
+\newcommand{\MillSerialMsAtTwoFortyTwo}{0.153}
+\newcommand{\MillAttnMsAtTwoFortyTwo}{0.57}
+\newcommand{\MillSerialMsAtFourFortyTwo}{0.154}
+\newcommand{\MillAttnMsAtFourFortyTwo}{0.34}
+\newcommand{\MillSerialMsAtEightFortyTwo}{0.170}
+\newcommand{\MillAttnMsAtEightFortyTwo}{0.25}
+\newcommand{\MillSerialMsAtSixteenFortyTwo}{0.184}
+\newcommand{\MillAttnMsAtSixteenFortyTwo}{0.26}
+\newcommand{\MillSerialMsAtThirtyTwoFortyTwo}{0.190}
+\newcommand{\MillAttnMsAtThirtyTwoFortyTwo}{0.34}
+\newcommand{\MillSerialMsAtSixtyFourFortyTwo}{0.189}
+\newcommand{\MillAttnMsAtSixtyFourFortyTwo}{0.39}
+\newcommand{\MillSerialMsOneFifteen}{0.082}
+\newcommand{\MillSerialMsOneFortyTwo}{0.154}
+\newcommand{\MillSerialMsOneOneTen}{0.338}
+\newcommand{\MillSerialMsMaxFifteen}{0.101}
+\newcommand{\MillSerialMsMaxFortyTwo}{0.189}
+\newcommand{\MillSerialMsMaxOneTen}{0.466}
+\newcommand{\MillPredCeilToksFifteen}{3932}
+\newcommand{\MillPredCeilToksFortyTwo}{1438}
+\newcommand{\MillPredCeilToksOneTen}{549}
+\newcommand{\MillPctCeilSimdFifteen}{81\%}
+\newcommand{\MillPctCeilSimdFortyTwo}{63\%}
+\newcommand{\MillPctCeilSimdOneTen}{16\%}
+\newcommand{\MillPctCeilThrFifteen}{42\%}
+\newcommand{\MillPctCeilThrFortyTwo}{48\%}
+\newcommand{\MillPctCeilThrOneTen}{16\%}
+\newcommand{\MillEffBWBestSimdFifteen}{198.5}
+\newcommand{\MillEffBWBestSimdFortyTwo}{154.3}
+\newcommand{\MillEffBWBestSimdOneTen}{39.1}
+\newcommand{\MillEffBWBestThrFifteen}{103.1}
+\newcommand{\MillEffBWBestThrFortyTwo}{118.8}
+\newcommand{\MillEffBWBestThrOneTen}{38.4}
+\newcommand{\MillStreamReadMax}{245.8}
+\newcommand{\MillStreamReadMaxThreads}{64}
+\newcommand{\MillStreamReadOne}{16.0}
+\newcommand{\MillStreamTriadMax}{186.9}
+\newcommand{\MillStreamTriadOne}{23.2}
+\newcommand{\MillCores}{64}
+\newcommand{\MillThreadsMax}{64}
+\newcommand{\MillSmtWays}{1}
+\newcommand{\MillCPUName}{AMD EPYC 7502 32-Core Processor}
+\newcommand{\MillLThree}{16 MB per 4-core CCX, 256 MB total}
+\newcommand{\MillNumaNodes}{8}
+\newcommand{\MillCoresPerNode}{8}
+\newcommand{\MillStreamReadOneNode}{35.3}
+\newcommand{\MillStreamReadOneNodeThreads}{8}
+\newcommand{\MillMemGB}{250}
+\newcommand{\MillCompiler}{g++ 12.2.0}
+\newcommand{\MillClockGHz}{2.50}
+\newcommand{\MillClockAssumed}{user-specified}
+\newcommand{\MillAvxPeakGflops}{5120}
+\newcommand{\MillScalarPeakGflops}{320}
+\newcommand{\MillLThreePerGroupMB}{16}
+\newcommand{\MillCoresPerLThree}{4}
+\newcommand{\MillLThreeFitThreadsFifteen}{16}
+\newcommand{\MillLThreeFitThreadsFortyTwo}{64}
+\newcommand{\MillLThreeFitThreadsOneTen}{never}
+\newcommand{\MillLThreeTotalMB}{256}
+\newcommand{\MillMaxCV}{13.6\%}
+\newcommand{\MillSpinOverCvAtCores}{17.22}
+\newcommand{\MillSyncThreadsAtCores}{64}
+\newcommand{\MillSpinOverCvAtMax}{17.22}
+\newcommand{\MillSyncThreadsMax}{64}
+\newcommand{\MillSyncRegionsFifteen}{49}
+\newcommand{\MillSyncSpinMsMax}{0.61}
+\newcommand{\MillSyncCvMsMax}{10.5}
+\newcommand{\MillSyncSpinUsRegionMax}{12}
+\newcommand{\MillSyncCvUsRegionMax}{215}
+\newcommand{\MillSyncExtraUsRegionMax}{203}
+\newcommand{\MillSyncSpinToksMax}{1634}
+\newcommand{\MillSyncSpinToksMaxLo}{1629}
+\newcommand{\MillSyncSpinToksMaxHi}{1635}
+\newcommand{\MillThrToksAtSyncMaxFifteen}{1649}
+\newcommand{\MillThrToksAtOneFifteen}{70.5}
+\newcommand{\MillThrSpeedupAtOneFifteen}{1.0}
+\newcommand{\MillThrEffAtOneFifteen}{95\%}
+\newcommand{\MillThrEffBWAtOneFifteen}{4.4}
+\newcommand{\MillThrToksAtTwoFifteen}{137}
+\newcommand{\MillThrSpeedupAtTwoFifteen}{1.9}
+\newcommand{\MillThrEffAtTwoFifteen}{93\%}
+\newcommand{\MillThrEffBWAtTwoFifteen}{8.6}
+\newcommand{\MillThrToksAtFourFifteen}{225}
+\newcommand{\MillThrSpeedupAtFourFifteen}{3.0}
+\newcommand{\MillThrEffAtFourFifteen}{76\%}
+\newcommand{\MillThrEffBWAtFourFifteen}{14.1}
+\newcommand{\MillThrToksAtEightFifteen}{250}
+\newcommand{\MillThrSpeedupAtEightFifteen}{3.4}
+\newcommand{\MillThrEffAtEightFifteen}{42\%}
+\newcommand{\MillThrEffBWAtEightFifteen}{15.6}
+\newcommand{\MillThrToksAtSixteenFifteen}{858}
+\newcommand{\MillThrSpeedupAtSixteenFifteen}{11.6}
+\newcommand{\MillThrEffAtSixteenFifteen}{73\%}
+\newcommand{\MillThrEffBWAtSixteenFifteen}{53.6}
+\newcommand{\MillThrToksAtThirtyTwoFifteen}{1551}
+\newcommand{\MillThrSpeedupAtThirtyTwoFifteen}{21.0}
+\newcommand{\MillThrEffAtThirtyTwoFifteen}{66\%}
+\newcommand{\MillThrEffBWAtThirtyTwoFifteen}{96.9}
+\newcommand{\MillThrToksAtSixtyFourFifteen}{1649}
+\newcommand{\MillThrSpeedupAtSixtyFourFifteen}{22.3}
+\newcommand{\MillThrEffAtSixtyFourFifteen}{35\%}
+\newcommand{\MillThrEffBWAtSixtyFourFifteen}{103.1}
+\newcommand{\MillThrToksAtOneFortyTwo}{26.2}
+\newcommand{\MillThrSpeedupAtOneFortyTwo}{1.0}
+\newcommand{\MillThrEffAtOneFortyTwo}{99\%}
+\newcommand{\MillThrEffBWAtOneFortyTwo}{4.5}
+\newcommand{\MillThrToksAtTwoFortyTwo}{51.5}
+\newcommand{\MillThrSpeedupAtTwoFortyTwo}{1.9}
+\newcommand{\MillThrEffAtTwoFortyTwo}{97\%}
+\newcommand{\MillThrEffBWAtTwoFortyTwo}{8.8}
+\newcommand{\MillThrToksAtFourFortyTwo}{102}
+\newcommand{\MillThrSpeedupAtFourFortyTwo}{3.9}
+\newcommand{\MillThrEffAtFourFortyTwo}{96\%}
+\newcommand{\MillThrEffBWAtFourFortyTwo}{17.4}
+\newcommand{\MillThrToksAtEightFortyTwo}{181}
+\newcommand{\MillThrSpeedupAtEightFortyTwo}{6.9}
+\newcommand{\MillThrEffAtEightFortyTwo}{86\%}
+\newcommand{\MillThrEffBWAtEightFortyTwo}{31.0}
+\newcommand{\MillThrToksAtSixteenFortyTwo}{210}
+\newcommand{\MillThrSpeedupAtSixteenFortyTwo}{7.9}
+\newcommand{\MillThrEffAtSixteenFortyTwo}{50\%}
+\newcommand{\MillThrEffBWAtSixteenFortyTwo}{35.8}
+\newcommand{\MillThrToksAtThirtyTwoFortyTwo}{254}
+\newcommand{\MillThrSpeedupAtThirtyTwoFortyTwo}{9.6}
+\newcommand{\MillThrEffAtThirtyTwoFortyTwo}{30\%}
+\newcommand{\MillThrEffBWAtThirtyTwoFortyTwo}{43.4}
+\newcommand{\MillThrToksAtSixtyFourFortyTwo}{695}
+\newcommand{\MillThrSpeedupAtSixtyFourFortyTwo}{26.3}
+\newcommand{\MillThrEffAtSixtyFourFortyTwo}{41\%}
+\newcommand{\MillThrEffBWAtSixtyFourFortyTwo}{118.8}
+\newcommand{\MillThrToksAtOneOneTen}{9.9}
+\newcommand{\MillThrSpeedupAtOneOneTen}{1.0}
+\newcommand{\MillThrEffAtOneOneTen}{100\%}
+\newcommand{\MillThrEffBWAtOneOneTen}{4.4}
+\newcommand{\MillThrToksAtTwoOneTen}{19.4}
+\newcommand{\MillThrSpeedupAtTwoOneTen}{2.0}
+\newcommand{\MillThrEffAtTwoOneTen}{98\%}
+\newcommand{\MillThrEffBWAtTwoOneTen}{8.7}
+\newcommand{\MillThrToksAtFourOneTen}{38.3}
+\newcommand{\MillThrSpeedupAtFourOneTen}{3.9}
+\newcommand{\MillThrEffAtFourOneTen}{97\%}
+\newcommand{\MillThrEffBWAtFourOneTen}{17.1}
+\newcommand{\MillThrToksAtEightOneTen}{69.9}
+\newcommand{\MillThrSpeedupAtEightOneTen}{7.1}
+\newcommand{\MillThrEffAtEightOneTen}{88\%}
+\newcommand{\MillThrEffBWAtEightOneTen}{31.3}
+\newcommand{\MillThrToksAtSixteenOneTen}{85.9}
+\newcommand{\MillThrSpeedupAtSixteenOneTen}{8.7}
+\newcommand{\MillThrEffAtSixteenOneTen}{54\%}
+\newcommand{\MillThrEffBWAtSixteenOneTen}{38.4}
+\newcommand{\MillThrToksAtThirtyTwoOneTen}{78.9}
+\newcommand{\MillThrSpeedupAtThirtyTwoOneTen}{8.0}
+\newcommand{\MillThrEffAtThirtyTwoOneTen}{25\%}
+\newcommand{\MillThrEffBWAtThirtyTwoOneTen}{35.3}
+\newcommand{\MillThrToksAtSixtyFourOneTen}{61.8}
+\newcommand{\MillThrSpeedupAtSixtyFourOneTen}{6.3}
+\newcommand{\MillThrEffAtSixtyFourOneTen}{10\%}
+\newcommand{\MillThrEffBWAtSixtyFourOneTen}{27.6}
+\newcommand{\MillSimdToksAtOneFifteen}{123}
+\newcommand{\MillSimdSpeedupAtOneFifteen}{1.7}
+\newcommand{\MillSimdEffAtOneFifteen}{167\%}
+\newcommand{\MillSimdEffBWAtOneFifteen}{7.7}
+\newcommand{\MillSimdToksAtTwoFifteen}{163}
+\newcommand{\MillSimdSpeedupAtTwoFifteen}{2.2}
+\newcommand{\MillSimdEffAtTwoFifteen}{110\%}
+\newcommand{\MillSimdEffBWAtTwoFifteen}{10.2}
+\newcommand{\MillSimdToksAtFourFifteen}{173}
+\newcommand{\MillSimdSpeedupAtFourFifteen}{2.3}
+\newcommand{\MillSimdEffAtFourFifteen}{59\%}
+\newcommand{\MillSimdEffBWAtFourFifteen}{10.8}
+\newcommand{\MillSimdToksAtEightFifteen}{190}
+\newcommand{\MillSimdSpeedupAtEightFifteen}{2.6}
+\newcommand{\MillSimdEffAtEightFifteen}{32\%}
+\newcommand{\MillSimdEffBWAtEightFifteen}{11.9}
+\newcommand{\MillSimdToksAtSixteenFifteen}{789}
+\newcommand{\MillSimdSpeedupAtSixteenFifteen}{10.7}
+\newcommand{\MillSimdEffAtSixteenFifteen}{67\%}
+\newcommand{\MillSimdEffBWAtSixteenFifteen}{49.3}
+\newcommand{\MillSimdToksAtThirtyTwoFifteen}{3176}
+\newcommand{\MillSimdSpeedupAtThirtyTwoFifteen}{43.0}
+\newcommand{\MillSimdEffAtThirtyTwoFifteen}{134\%}
+\newcommand{\MillSimdEffBWAtThirtyTwoFifteen}{198.5}
+\newcommand{\MillSimdToksAtSixtyFourFifteen}{2230}
+\newcommand{\MillSimdSpeedupAtSixtyFourFifteen}{30.2}
+\newcommand{\MillSimdEffAtSixtyFourFifteen}{47\%}
+\newcommand{\MillSimdEffBWAtSixtyFourFifteen}{139.4}
+\newcommand{\MillSimdToksAtOneFortyTwo}{60.2}
+\newcommand{\MillSimdSpeedupAtOneFortyTwo}{2.3}
+\newcommand{\MillSimdEffAtOneFortyTwo}{228\%}
+\newcommand{\MillSimdEffBWAtOneFortyTwo}{10.3}
+\newcommand{\MillSimdToksAtTwoFortyTwo}{74.6}
+\newcommand{\MillSimdSpeedupAtTwoFortyTwo}{2.8}
+\newcommand{\MillSimdEffAtTwoFortyTwo}{141\%}
+\newcommand{\MillSimdEffBWAtTwoFortyTwo}{12.7}
+\newcommand{\MillSimdToksAtFourFortyTwo}{79.7}
+\newcommand{\MillSimdSpeedupAtFourFortyTwo}{3.0}
+\newcommand{\MillSimdEffAtFourFortyTwo}{75\%}
+\newcommand{\MillSimdEffBWAtFourFortyTwo}{13.6}
+\newcommand{\MillSimdToksAtEightFortyTwo}{85.5}
+\newcommand{\MillSimdSpeedupAtEightFortyTwo}{3.2}
+\newcommand{\MillSimdEffAtEightFortyTwo}{40\%}
+\newcommand{\MillSimdEffBWAtEightFortyTwo}{14.6}
+\newcommand{\MillSimdToksAtSixteenFortyTwo}{130}
+\newcommand{\MillSimdSpeedupAtSixteenFortyTwo}{4.9}
+\newcommand{\MillSimdEffAtSixteenFortyTwo}{31\%}
+\newcommand{\MillSimdEffBWAtSixteenFortyTwo}{22.2}
+\newcommand{\MillSimdToksAtThirtyTwoFortyTwo}{211}
+\newcommand{\MillSimdSpeedupAtThirtyTwoFortyTwo}{8.0}
+\newcommand{\MillSimdEffAtThirtyTwoFortyTwo}{25\%}
+\newcommand{\MillSimdEffBWAtThirtyTwoFortyTwo}{36.1}
+\newcommand{\MillSimdToksAtSixtyFourFortyTwo}{903}
+\newcommand{\MillSimdSpeedupAtSixtyFourFortyTwo}{34.2}
+\newcommand{\MillSimdEffAtSixtyFourFortyTwo}{53\%}
+\newcommand{\MillSimdEffBWAtSixtyFourFortyTwo}{154.3}
+\newcommand{\MillSimdToksAtOneOneTen}{38.2}
+\newcommand{\MillSimdSpeedupAtOneOneTen}{3.9}
+\newcommand{\MillSimdEffAtOneOneTen}{386\%}
+\newcommand{\MillSimdEffBWAtOneOneTen}{17.1}
+\newcommand{\MillSimdToksAtTwoOneTen}{68.8}
+\newcommand{\MillSimdSpeedupAtTwoOneTen}{7.0}
+\newcommand{\MillSimdEffAtTwoOneTen}{348\%}
+\newcommand{\MillSimdEffBWAtTwoOneTen}{30.8}
+\newcommand{\MillSimdToksAtFourOneTen}{74.9}
+\newcommand{\MillSimdSpeedupAtFourOneTen}{7.6}
+\newcommand{\MillSimdEffAtFourOneTen}{190\%}
+\newcommand{\MillSimdEffBWAtFourOneTen}{33.5}
+\newcommand{\MillSimdToksAtEightOneTen}{73.9}
+\newcommand{\MillSimdSpeedupAtEightOneTen}{7.5}
+\newcommand{\MillSimdEffAtEightOneTen}{94\%}
+\newcommand{\MillSimdEffBWAtEightOneTen}{33.1}
+\newcommand{\MillSimdToksAtSixteenOneTen}{87.3}
+\newcommand{\MillSimdSpeedupAtSixteenOneTen}{8.8}
+\newcommand{\MillSimdEffAtSixteenOneTen}{55\%}
+\newcommand{\MillSimdEffBWAtSixteenOneTen}{39.1}
+\newcommand{\MillSimdToksAtThirtyTwoOneTen}{79.9}
+\newcommand{\MillSimdSpeedupAtThirtyTwoOneTen}{8.1}
+\newcommand{\MillSimdEffAtThirtyTwoOneTen}{25\%}
+\newcommand{\MillSimdEffBWAtThirtyTwoOneTen}{35.8}
+\newcommand{\MillSimdToksAtSixtyFourOneTen}{64.1}
+\newcommand{\MillSimdSpeedupAtSixtyFourOneTen}{6.5}
+\newcommand{\MillSimdEffAtSixtyFourOneTen}{10\%}
+\newcommand{\MillSimdEffBWAtSixtyFourOneTen}{28.7}
+\newcommand{\MillModelErrNodeThrFifteen}{117\%}
+\newcommand{\MillModelRatioMaxThrFifteen}{2.0}
+\newcommand{\MillModelErrNodeThrFortyTwo}{13\%}
+\newcommand{\MillModelRatioMaxThrFortyTwo}{1.9}
+\newcommand{\MillModelErrNodeThrOneTen}{11\%}
+\newcommand{\MillModelRatioMaxThrOneTen}{8.5}
+\newcommand{\MillModelErrNodeSimdFifteen}{196\%}
+\newcommand{\MillModelRatioMaxSimdFifteen}{1.8}
+\newcommand{\MillModelErrNodeSimdFortyTwo}{165\%}
+\newcommand{\MillModelRatioMaxSimdFortyTwo}{1.6}
+\newcommand{\MillModelErrNodeSimdOneTen}{8\%}
+\newcommand{\MillModelRatioMaxSimdOneTen}{8.6}
+\newcommand{\MillNumaThreadsMax}{64}
+\newcommand{\MillNumaThrSpreadAtCores}{363\%}
+\newcommand{\MillNumaThrMmapToksFifteen}{1640}
+\newcommand{\MillNumaThrMmapToksFortyTwo}{675}
+\newcommand{\MillNumaThrMmapToksOneTen}{61.1}
+\newcommand{\MillNumaBestThrMmapToksFifteen}{1640}
+\newcommand{\MillNumaBestThrMmapToksFortyTwo}{675}
+\newcommand{\MillNumaBestThrMmapToksOneTen}{85.0}
+\newcommand{\MillNumaBestThrMmapThreadsFifteen}{64}
+\newcommand{\MillNumaBestThrMmapThreadsFortyTwo}{64}
+\newcommand{\MillNumaBestThrMmapThreadsOneTen}{16}
+\newcommand{\MillNumaThrInterleaveToksFifteen}{1661}
+\newcommand{\MillNumaThrInterleaveToksFortyTwo}{691}
+\newcommand{\MillNumaThrInterleaveToksOneTen}{207}
+\newcommand{\MillNumaBestThrInterleaveToksFifteen}{1661}
+\newcommand{\MillNumaBestThrInterleaveToksFortyTwo}{691}
+\newcommand{\MillNumaBestThrInterleaveToksOneTen}{207}
+\newcommand{\MillNumaBestThrInterleaveThreadsFifteen}{64}
+\newcommand{\MillNumaBestThrInterleaveThreadsFortyTwo}{64}
+\newcommand{\MillNumaBestThrInterleaveThreadsOneTen}{64}
+\newcommand{\MillNumaThrFirstTouchToksFifteen}{1660}
+\newcommand{\MillNumaThrFirstTouchToksFortyTwo}{674}
+\newcommand{\MillNumaThrFirstTouchToksOneTen}{283}
+\newcommand{\MillNumaBestThrFirstTouchToksFifteen}{1660}
+\newcommand{\MillNumaBestThrFirstTouchToksFortyTwo}{674}
+\newcommand{\MillNumaBestThrFirstTouchToksOneTen}{283}
+\newcommand{\MillNumaBestThrFirstTouchThreadsFifteen}{64}
+\newcommand{\MillNumaBestThrFirstTouchThreadsFortyTwo}{64}
+\newcommand{\MillNumaBestThrFirstTouchThreadsOneTen}{64}
+\newcommand{\MillNumaThrFirstTouchOverMmapFifteen}{1.01}
+\newcommand{\MillNumaThrFirstTouchOverMmapFortyTwo}{1.00}
+\newcommand{\MillNumaThrFirstTouchOverMmapOneTen}{4.63}
+\newcommand{\MillNumaThrInterleaveOverMmapFifteen}{1.01}
+\newcommand{\MillNumaThrInterleaveOverMmapFortyTwo}{1.02}
+\newcommand{\MillNumaThrInterleaveOverMmapOneTen}{3.38}
+\newcommand{\MillNumaSimdMmapToksFifteen}{2223}
+\newcommand{\MillNumaSimdMmapToksFortyTwo}{930}
+\newcommand{\MillNumaSimdMmapToksOneTen}{66.5}
+\newcommand{\MillNumaBestSimdMmapToksFifteen}{3141}
+\newcommand{\MillNumaBestSimdMmapToksFortyTwo}{930}
+\newcommand{\MillNumaBestSimdMmapToksOneTen}{86.5}
+\newcommand{\MillNumaBestSimdMmapThreadsFifteen}{32}
+\newcommand{\MillNumaBestSimdMmapThreadsFortyTwo}{64}
+\newcommand{\MillNumaBestSimdMmapThreadsOneTen}{16}
+\newcommand{\MillNumaSimdInterleaveToksFifteen}{2031}
+\newcommand{\MillNumaSimdInterleaveToksFortyTwo}{980}
+\newcommand{\MillNumaSimdInterleaveToksOneTen}{211}
+\newcommand{\MillNumaBestSimdInterleaveToksFifteen}{3157}
+\newcommand{\MillNumaBestSimdInterleaveToksFortyTwo}{980}
+\newcommand{\MillNumaBestSimdInterleaveToksOneTen}{211}
+\newcommand{\MillNumaBestSimdInterleaveThreadsFifteen}{32}
+\newcommand{\MillNumaBestSimdInterleaveThreadsFortyTwo}{64}
+\newcommand{\MillNumaBestSimdInterleaveThreadsOneTen}{64}
+\newcommand{\MillNumaSimdFirstTouchToksFifteen}{2235}
+\newcommand{\MillNumaSimdFirstTouchToksFortyTwo}{1006}
+\newcommand{\MillNumaSimdFirstTouchToksOneTen}{300}
+\newcommand{\MillNumaBestSimdFirstTouchToksFifteen}{3127}
+\newcommand{\MillNumaBestSimdFirstTouchToksFortyTwo}{1006}
+\newcommand{\MillNumaBestSimdFirstTouchToksOneTen}{300}
+\newcommand{\MillNumaBestSimdFirstTouchThreadsFifteen}{32}
+\newcommand{\MillNumaBestSimdFirstTouchThreadsFortyTwo}{64}
+\newcommand{\MillNumaBestSimdFirstTouchThreadsOneTen}{64}
+\newcommand{\MillNumaSimdFirstTouchOverMmapFifteen}{1.01}
+\newcommand{\MillNumaSimdFirstTouchOverMmapFortyTwo}{1.08}
+\newcommand{\MillNumaSimdFirstTouchOverMmapOneTen}{4.51}
+\newcommand{\MillNumaSimdInterleaveOverMmapFifteen}{0.91}
+\newcommand{\MillNumaSimdInterleaveOverMmapFortyTwo}{1.05}
+\newcommand{\MillNumaSimdInterleaveOverMmapOneTen}{3.18}
+\newcommand{\MillNumaCeilToksFifteen}{3939}
+\newcommand{\MillNumaCeilToksFortyTwo}{1441}
+\newcommand{\MillNumaCeilToksOneTen}{550}
+\newcommand{\MillNumaEffBWBestFirstTouchSimdFifteen}{195.5}
+\newcommand{\MillNumaEffBWBestFirstTouchSimdFortyTwo}{172.0}
+\newcommand{\MillNumaEffBWBestFirstTouchSimdOneTen}{134.2}
+\newcommand{\MillNumaPctCeilBestFirstTouchSimdFifteen}{144\%}
+\newcommand{\MillNumaPctCeilBestFirstTouchSimdFortyTwo}{70\%}
+\newcommand{\MillNumaPctCeilBestFirstTouchSimdOneTen}{55\%}
+\newcommand{\MillNumaMmapTopNodePctFifteen}{100\%}
+\newcommand{\MillNumaMmapTopNodePctFortyTwo}{100\%}
+\newcommand{\MillNumaMmapTopNodePctOneTen}{100\%}
+\newcommand{\MillNumaMmapTopNodeFifteen}{0}
+\newcommand{\MillNumaMmapTopNodeFortyTwo}{0}
+\newcommand{\MillNumaMmapTopNodeOneTen}{0}
+\newcommand{\MillNumaInterleaveTopNodePctFifteen}{12\%}
+\newcommand{\MillNumaInterleaveTopNodePctFortyTwo}{13\%}
+\newcommand{\MillNumaInterleaveTopNodePctOneTen}{13\%}
+\newcommand{\MillNumaInterleaveTopNodeFifteen}{0}
+\newcommand{\MillNumaInterleaveTopNodeFortyTwo}{6}
+\newcommand{\MillNumaInterleaveTopNodeOneTen}{0}
+\newcommand{\MillNumaFirstTouchTopNodePctFifteen}{13\%}
+\newcommand{\MillNumaFirstTouchTopNodePctFortyTwo}{13\%}
+\newcommand{\MillNumaFirstTouchTopNodePctOneTen}{13\%}
+\newcommand{\MillNumaFirstTouchTopNodeFifteen}{0}
+\newcommand{\MillNumaFirstTouchTopNodeFortyTwo}{7}
+\newcommand{\MillNumaFirstTouchTopNodeOneTen}{7}
+\newcommand{\MillNumaFirstTouchNodesFifteen}{8}
+\newcommand{\MillNumaFirstTouchNodesFortyTwo}{8}
+\newcommand{\MillNumaFirstTouchNodesOneTen}{8}
+\newcommand{\MillNumaMmapNodesFifteen}{2}
+\newcommand{\MillNumaMmapNodesFortyTwo}{1}
+\newcommand{\MillNumaMmapNodesOneTen}{1}
+\newcommand{\MillNumaThrMmapToksAtEightFifteen}{451}
+\newcommand{\MillNumaThrInterleaveToksAtEightFifteen}{390}
+\newcommand{\MillNumaThrFirstTouchToksAtEightFifteen}{454}
+\newcommand{\MillNumaThrFirstTouchOverMmapAtEightFifteen}{1.01}
+\newcommand{\MillNumaThrInterleaveOverMmapAtEightFifteen}{0.86}
+\newcommand{\MillNumaPctCeilThrFirstTouchAtEightFifteen}{80\%}
+\newcommand{\MillNumaThrMmapToksAtSixteenFifteen}{934}
+\newcommand{\MillNumaThrInterleaveToksAtSixteenFifteen}{904}
+\newcommand{\MillNumaThrFirstTouchToksAtSixteenFifteen}{930}
+\newcommand{\MillNumaThrFirstTouchOverMmapAtSixteenFifteen}{1.00}
+\newcommand{\MillNumaThrInterleaveOverMmapAtSixteenFifteen}{0.97}
+\newcommand{\MillNumaPctCeilThrFirstTouchAtSixteenFifteen}{83\%}
+\newcommand{\MillNumaThrMmapToksAtThirtyTwoFifteen}{1549}
+\newcommand{\MillNumaThrInterleaveToksAtThirtyTwoFifteen}{1557}
+\newcommand{\MillNumaThrFirstTouchToksAtThirtyTwoFifteen}{1535}
+\newcommand{\MillNumaThrFirstTouchOverMmapAtThirtyTwoFifteen}{0.99}
+\newcommand{\MillNumaThrInterleaveOverMmapAtThirtyTwoFifteen}{1.01}
+\newcommand{\MillNumaPctCeilThrFirstTouchAtThirtyTwoFifteen}{71\%}
+\newcommand{\MillNumaThrMmapToksAtSixtyFourFifteen}{1640}
+\newcommand{\MillNumaThrInterleaveToksAtSixtyFourFifteen}{1661}
+\newcommand{\MillNumaThrFirstTouchToksAtSixtyFourFifteen}{1660}
+\newcommand{\MillNumaThrFirstTouchOverMmapAtSixtyFourFifteen}{1.01}
+\newcommand{\MillNumaThrInterleaveOverMmapAtSixtyFourFifteen}{1.01}
+\newcommand{\MillNumaPctCeilThrFirstTouchAtSixtyFourFifteen}{42\%}
+\newcommand{\MillNumaThrFirstTouchSpeedupFifteen}{22.5}
+\newcommand{\MillNumaThrFirstTouchEffFifteen}{35\%}
+\newcommand{\MillNumaSimdMmapToksAtEightFifteen}{183}
+\newcommand{\MillNumaSimdInterleaveToksAtEightFifteen}{408}
+\newcommand{\MillNumaSimdFirstTouchToksAtEightFifteen}{478}
+\newcommand{\MillNumaSimdFirstTouchOverMmapAtEightFifteen}{2.61}
+\newcommand{\MillNumaSimdInterleaveOverMmapAtEightFifteen}{2.23}
+\newcommand{\MillNumaPctCeilSimdFirstTouchAtEightFifteen}{85\%}
+\newcommand{\MillNumaSimdMmapToksAtSixteenFifteen}{1044}
+\newcommand{\MillNumaSimdInterleaveToksAtSixteenFifteen}{1883}
+\newcommand{\MillNumaSimdFirstTouchToksAtSixteenFifteen}{2140}
+\newcommand{\MillNumaSimdFirstTouchOverMmapAtSixteenFifteen}{2.05}
+\newcommand{\MillNumaSimdInterleaveOverMmapAtSixteenFifteen}{1.80}
+\newcommand{\MillNumaPctCeilSimdFirstTouchAtSixteenFifteen}{191\%}
+\newcommand{\MillNumaSimdMmapToksAtThirtyTwoFifteen}{3141}
+\newcommand{\MillNumaSimdInterleaveToksAtThirtyTwoFifteen}{3157}
+\newcommand{\MillNumaSimdFirstTouchToksAtThirtyTwoFifteen}{3127}
+\newcommand{\MillNumaSimdFirstTouchOverMmapAtThirtyTwoFifteen}{1.00}
+\newcommand{\MillNumaSimdInterleaveOverMmapAtThirtyTwoFifteen}{1.01}
+\newcommand{\MillNumaPctCeilSimdFirstTouchAtThirtyTwoFifteen}{144\%}
+\newcommand{\MillNumaSimdMmapToksAtSixtyFourFifteen}{2223}
+\newcommand{\MillNumaSimdInterleaveToksAtSixtyFourFifteen}{2031}
+\newcommand{\MillNumaSimdFirstTouchToksAtSixtyFourFifteen}{2235}
+\newcommand{\MillNumaSimdFirstTouchOverMmapAtSixtyFourFifteen}{1.01}
+\newcommand{\MillNumaSimdInterleaveOverMmapAtSixtyFourFifteen}{0.91}
+\newcommand{\MillNumaPctCeilSimdFirstTouchAtSixtyFourFifteen}{57\%}
+\newcommand{\MillNumaSimdFirstTouchSpeedupFifteen}{42.3}
+\newcommand{\MillNumaSimdFirstTouchEffFifteen}{132\%}
+\newcommand{\MillNumaCeilToksAtEightFifteen}{566}
+\newcommand{\MillNumaCeilToksAtSixteenFifteen}{1123}
+\newcommand{\MillNumaCeilToksAtThirtyTwoFifteen}{2177}
+\newcommand{\MillNumaCeilToksAtSixtyFourFifteen}{3939}
+\newcommand{\MillBestCpuToksFifteen}{3176}
+\newcommand{\MillCudaOverBestCpuFifteen}{0.95}
+\newcommand{\MillNumaThrMmapToksAtEightFortyTwo}{171}
+\newcommand{\MillNumaThrInterleaveToksAtEightFortyTwo}{143}
+\newcommand{\MillNumaThrFirstTouchToksAtEightFortyTwo}{178}
+\newcommand{\MillNumaThrFirstTouchOverMmapAtEightFortyTwo}{1.04}
+\newcommand{\MillNumaThrInterleaveOverMmapAtEightFortyTwo}{0.83}
+\newcommand{\MillNumaPctCeilThrFirstTouchAtEightFortyTwo}{86\%}
+\newcommand{\MillNumaThrMmapToksAtSixteenFortyTwo}{209}
+\newcommand{\MillNumaThrInterleaveToksAtSixteenFortyTwo}{254}
+\newcommand{\MillNumaThrFirstTouchToksAtSixteenFortyTwo}{297}
+\newcommand{\MillNumaThrFirstTouchOverMmapAtSixteenFortyTwo}{1.42}
+\newcommand{\MillNumaThrInterleaveOverMmapAtSixteenFortyTwo}{1.22}
+\newcommand{\MillNumaPctCeilThrFirstTouchAtSixteenFortyTwo}{72\%}
+\newcommand{\MillNumaThrMmapToksAtThirtyTwoFortyTwo}{233}
+\newcommand{\MillNumaThrInterleaveToksAtThirtyTwoFortyTwo}{494}
+\newcommand{\MillNumaThrFirstTouchToksAtThirtyTwoFortyTwo}{541}
+\newcommand{\MillNumaThrFirstTouchOverMmapAtThirtyTwoFortyTwo}{2.32}
+\newcommand{\MillNumaThrInterleaveOverMmapAtThirtyTwoFortyTwo}{2.12}
+\newcommand{\MillNumaPctCeilThrFirstTouchAtThirtyTwoFortyTwo}{68\%}
+\newcommand{\MillNumaThrMmapToksAtSixtyFourFortyTwo}{675}
+\newcommand{\MillNumaThrInterleaveToksAtSixtyFourFortyTwo}{691}
+\newcommand{\MillNumaThrFirstTouchToksAtSixtyFourFortyTwo}{674}
+\newcommand{\MillNumaThrFirstTouchOverMmapAtSixtyFourFortyTwo}{1.00}
+\newcommand{\MillNumaThrInterleaveOverMmapAtSixtyFourFortyTwo}{1.02}
+\newcommand{\MillNumaPctCeilThrFirstTouchAtSixtyFourFortyTwo}{47\%}
+\newcommand{\MillNumaThrFirstTouchSpeedupFortyTwo}{25.5}
+\newcommand{\MillNumaThrFirstTouchEffFortyTwo}{40\%}
+\newcommand{\MillNumaSimdMmapToksAtEightFortyTwo}{125}
+\newcommand{\MillNumaSimdInterleaveToksAtEightFortyTwo}{149}
+\newcommand{\MillNumaSimdFirstTouchToksAtEightFortyTwo}{186}
+\newcommand{\MillNumaSimdFirstTouchOverMmapAtEightFortyTwo}{1.49}
+\newcommand{\MillNumaSimdInterleaveOverMmapAtEightFortyTwo}{1.19}
+\newcommand{\MillNumaPctCeilSimdFirstTouchAtEightFortyTwo}{90\%}
+\newcommand{\MillNumaSimdMmapToksAtSixteenFortyTwo}{178}
+\newcommand{\MillNumaSimdInterleaveToksAtSixteenFortyTwo}{263}
+\newcommand{\MillNumaSimdFirstTouchToksAtSixteenFortyTwo}{314}
+\newcommand{\MillNumaSimdFirstTouchOverMmapAtSixteenFortyTwo}{1.77}
+\newcommand{\MillNumaSimdInterleaveOverMmapAtSixteenFortyTwo}{1.48}
+\newcommand{\MillNumaPctCeilSimdFirstTouchAtSixteenFortyTwo}{77\%}
+\newcommand{\MillNumaSimdMmapToksAtThirtyTwoFortyTwo}{250}
+\newcommand{\MillNumaSimdInterleaveToksAtThirtyTwoFortyTwo}{574}
+\newcommand{\MillNumaSimdFirstTouchToksAtThirtyTwoFortyTwo}{672}
+\newcommand{\MillNumaSimdFirstTouchOverMmapAtThirtyTwoFortyTwo}{2.69}
+\newcommand{\MillNumaSimdInterleaveOverMmapAtThirtyTwoFortyTwo}{2.30}
+\newcommand{\MillNumaPctCeilSimdFirstTouchAtThirtyTwoFortyTwo}{84\%}
+\newcommand{\MillNumaSimdMmapToksAtSixtyFourFortyTwo}{930}
+\newcommand{\MillNumaSimdInterleaveToksAtSixtyFourFortyTwo}{980}
+\newcommand{\MillNumaSimdFirstTouchToksAtSixtyFourFortyTwo}{1006}
+\newcommand{\MillNumaSimdFirstTouchOverMmapAtSixtyFourFortyTwo}{1.08}
+\newcommand{\MillNumaSimdInterleaveOverMmapAtSixtyFourFortyTwo}{1.05}
+\newcommand{\MillNumaPctCeilSimdFirstTouchAtSixtyFourFortyTwo}{70\%}
+\newcommand{\MillNumaSimdFirstTouchSpeedupFortyTwo}{38.1}
+\newcommand{\MillNumaSimdFirstTouchEffFortyTwo}{60\%}
+\newcommand{\MillNumaCeilToksAtEightFortyTwo}{207}
+\newcommand{\MillNumaCeilToksAtSixteenFortyTwo}{411}
+\newcommand{\MillNumaCeilToksAtThirtyTwoFortyTwo}{796}
+\newcommand{\MillNumaCeilToksAtSixtyFourFortyTwo}{1441}
+\newcommand{\MillBestCpuToksFortyTwo}{1006}
+\newcommand{\MillCudaOverBestCpuFortyTwo}{1.82}
+\newcommand{\MillNumaTokenMsFortyTwo}{0.99}
+\newcommand{\MillNumaStreamMsFortyTwo}{0.69}
+\newcommand{\MillNumaThrMmapToksAtEightOneTen}{68.6}
+\newcommand{\MillNumaThrInterleaveToksAtEightOneTen}{54.0}
+\newcommand{\MillNumaThrFirstTouchToksAtEightOneTen}{69.3}
+\newcommand{\MillNumaThrFirstTouchOverMmapAtEightOneTen}{1.01}
+\newcommand{\MillNumaThrInterleaveOverMmapAtEightOneTen}{0.79}
+\newcommand{\MillNumaPctCeilThrFirstTouchAtEightOneTen}{88\%}
+\newcommand{\MillNumaThrMmapToksAtSixteenOneTen}{85.0}
+\newcommand{\MillNumaThrInterleaveToksAtSixteenOneTen}{101}
+\newcommand{\MillNumaThrFirstTouchToksAtSixteenOneTen}{124}
+\newcommand{\MillNumaThrFirstTouchOverMmapAtSixteenOneTen}{1.46}
+\newcommand{\MillNumaThrInterleaveOverMmapAtSixteenOneTen}{1.19}
+\newcommand{\MillNumaPctCeilThrFirstTouchAtSixteenOneTen}{79\%}
+\newcommand{\MillNumaThrMmapToksAtThirtyTwoOneTen}{79.5}
+\newcommand{\MillNumaThrInterleaveToksAtThirtyTwoOneTen}{158}
+\newcommand{\MillNumaThrFirstTouchToksAtThirtyTwoOneTen}{203}
+\newcommand{\MillNumaThrFirstTouchOverMmapAtThirtyTwoOneTen}{2.56}
+\newcommand{\MillNumaThrInterleaveOverMmapAtThirtyTwoOneTen}{1.98}
+\newcommand{\MillNumaPctCeilThrFirstTouchAtThirtyTwoOneTen}{67\%}
+\newcommand{\MillNumaThrMmapToksAtSixtyFourOneTen}{61.1}
+\newcommand{\MillNumaThrInterleaveToksAtSixtyFourOneTen}{207}
+\newcommand{\MillNumaThrFirstTouchToksAtSixtyFourOneTen}{283}
+\newcommand{\MillNumaThrFirstTouchOverMmapAtSixtyFourOneTen}{4.63}
+\newcommand{\MillNumaThrInterleaveOverMmapAtSixtyFourOneTen}{3.38}
+\newcommand{\MillNumaPctCeilThrFirstTouchAtSixtyFourOneTen}{51\%}
+\newcommand{\MillNumaThrFirstTouchSpeedupOneTen}{28.6}
+\newcommand{\MillNumaThrFirstTouchEffOneTen}{45\%}
+\newcommand{\MillNumaSimdMmapToksAtEightOneTen}{73.0}
+\newcommand{\MillNumaSimdInterleaveToksAtEightOneTen}{56.4}
+\newcommand{\MillNumaSimdFirstTouchToksAtEightOneTen}{74.0}
+\newcommand{\MillNumaSimdFirstTouchOverMmapAtEightOneTen}{1.01}
+\newcommand{\MillNumaSimdInterleaveOverMmapAtEightOneTen}{0.77}
+\newcommand{\MillNumaPctCeilSimdFirstTouchAtEightOneTen}{94\%}
+\newcommand{\MillNumaSimdMmapToksAtSixteenOneTen}{86.5}
+\newcommand{\MillNumaSimdInterleaveToksAtSixteenOneTen}{104}
+\newcommand{\MillNumaSimdFirstTouchToksAtSixteenOneTen}{128}
+\newcommand{\MillNumaSimdFirstTouchOverMmapAtSixteenOneTen}{1.48}
+\newcommand{\MillNumaSimdInterleaveOverMmapAtSixteenOneTen}{1.21}
+\newcommand{\MillNumaPctCeilSimdFirstTouchAtSixteenOneTen}{82\%}
+\newcommand{\MillNumaSimdMmapToksAtThirtyTwoOneTen}{77.8}
+\newcommand{\MillNumaSimdInterleaveToksAtThirtyTwoOneTen}{160}
+\newcommand{\MillNumaSimdFirstTouchToksAtThirtyTwoOneTen}{208}
+\newcommand{\MillNumaSimdFirstTouchOverMmapAtThirtyTwoOneTen}{2.67}
+\newcommand{\MillNumaSimdInterleaveOverMmapAtThirtyTwoOneTen}{2.06}
+\newcommand{\MillNumaPctCeilSimdFirstTouchAtThirtyTwoOneTen}{68\%}
+\newcommand{\MillNumaSimdMmapToksAtSixtyFourOneTen}{66.5}
+\newcommand{\MillNumaSimdInterleaveToksAtSixtyFourOneTen}{211}
+\newcommand{\MillNumaSimdFirstTouchToksAtSixtyFourOneTen}{300}
+\newcommand{\MillNumaSimdFirstTouchOverMmapAtSixtyFourOneTen}{4.51}
+\newcommand{\MillNumaSimdInterleaveOverMmapAtSixtyFourOneTen}{3.18}
+\newcommand{\MillNumaPctCeilSimdFirstTouchAtSixtyFourOneTen}{55\%}
+\newcommand{\MillNumaSimdFirstTouchSpeedupOneTen}{30.4}
+\newcommand{\MillNumaSimdFirstTouchEffOneTen}{47\%}
+\newcommand{\MillNumaCeilToksAtEightOneTen}{79.0}
+\newcommand{\MillNumaCeilToksAtSixteenOneTen}{157}
+\newcommand{\MillNumaCeilToksAtThirtyTwoOneTen}{304}
+\newcommand{\MillNumaCeilToksAtSixtyFourOneTen}{550}
+\newcommand{\MillBestCpuToksOneTen}{300}
+\newcommand{\MillCudaOverBestCpuOneTen}{3.30}
+\newcommand{\MillNumaTokenMsOneTen}{3.33}
+\newcommand{\MillNumaStreamMsOneTen}{1.82}

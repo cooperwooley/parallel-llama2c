@@ -1,0 +1,234 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{url}
+\graphicspath{{../figures/mill/}}
+
+% Every number below comes from macros produced by scripts/plot.py from the raw CSVs:
+% Mill (primary platform) from results/mill, Desk (desktop contrast) from results/local.
+\input{generated/mill/numbers.tex}
+\input{generated/mill/tables.tex}
+\input{generated/local/numbers.tex}
+\input{generated/local/tables.tex}
+
+\newcommand{\seq}{\texttt{llama\_seq}}
+\newcommand{\thr}{\texttt{llama\_thr}}
+\newcommand{\simd}{\texttt{llama\_simd}}
+\newcommand{\cuda}{\texttt{llama\_cuda}}
+
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{How Far Does Tiny-LLaMA Decoding Scale on a Multicore Server? Threads, Caches, NUMA Placement, and Amdahl's Law}
+
+\author{\IEEEauthorblockN{Cooper Wooley}
+\IEEEauthorblockA{Department of Computer Science, Missouri University of Science and Technology, Rolla, MO, USA\\
+CS 5802 Introduction to Parallel Programming and Algorithms, Fall 2026}}
+
+\maketitle
+
+\begin{abstract}
+Single-stream decoding of a small Llama-2-style language model reads every weight once per token, so how well it scales depends on where the weights live as much as on how much of the program is serial. We port Karpathy's \texttt{llama2.c} to C++17 as sequential, thread-pool, AVX2, and CUDA versions that share all non-matrix code. On a \MillCores{}-core, dual-socket AMD EPYC~7502 node with \MillNumaNodes{} NUMA nodes we measure the TinyStories 15M, 42M, and 110M models against STREAM bandwidth, Amdahl's law, and a min(Amdahl, bandwidth) model, and use a six-core desktop as a single-node contrast. Within one NUMA node the thread pool scales almost linearly on 42M and 110M (\MillThrSpeedupAtEightOneTen{}$\times$ on \MillCoresPerNode{} cores for 110M) because its scalar kernel is limited by floating-point add latency, not bandwidth. Beyond one node, data placement decides. A memory-mapped checkpoint sits on one node, which caps 110M at \MillEffBWBestSimdOneTen{}~GB/s, \MillPctCeilSimdOneTen{} of the machine's STREAM-derived ceiling, and makes 64 threads slower than 16. Copying the weights so that each thread first touches the rows it computes spreads them over all nodes and raises 110M throughput \MillNumaSimdFirstTouchOverMmapOneTen{}-fold at 64 threads, to \MillNumaSimdFirstTouchSpeedupOneTen{}$\times$ the sequential version. Models whose weights fit in the aggregate L3 of the cores in use show superlinear segments and stop depending on placement. A condition-variable hand-off is \MillSpinOverCvAtMax{}$\times$ slower than spinning at \MillSyncThreadsMax{} threads. The profiled serial fraction is below 0.6\%, so serial code is never the binding limit.
+\end{abstract}
+
+\begin{IEEEkeywords}
+parallel programming, LLM inference, Amdahl's law, roofline model, NUMA, memory bandwidth, multicore CPU
+\end{IEEEkeywords}
+
+\section{Introduction}
+Small language models on CPUs matter for edge devices and make a clean case study of a memory-bound workload. Decoding one token at batch size one is dominated by matrix--vector products: each weight is read once, used for one multiply-add, and discarded. The arithmetic intensity is therefore about \MillAIOneTen{}~FLOP per byte, far below the machine balance of any modern CPU, and one expects bandwidth to set performance as in the roofline model~\cite{williams2009}. Amdahl's law~\cite{amdahl1967,hill2008} predicts that any serial portion caps speedup. This project asks which limit actually governs a multithreaded decoder on a many-core server, and what changes with model size, kernel quality, and data placement.
+
+We start from \texttt{llama2.c}~\cite{karpathy2023}, a single-file C implementation of Llama-2 inference, and port it to C++17 with one header that defines the forward pass, parameterized by a backend that supplies only the matrix--vector product and attention. The contributions are:
+(i) a parallel decomposition whose output is bit-identical to the baseline by construction, with a race-free thread pool;
+(ii) a scaling study of three TinyStories models~\cite{eldan2023} on a 64-core, 8-NUMA-node server and a desktop;
+(iii) evidence that beyond one NUMA node, data placement and cache capacity, not serial code, decide the scaling, and an owner-computes weight placement that lifts the placement limit;
+(iv) a synchronization ablation and a GPU comparison.
+The code, raw data, and the scripts that generate every figure and number are at \url{https://github.com/cooperwooley/parallel-llama2c}~\cite{wooley2026}.
+
+\section{Background}
+\textbf{Model.} The checkpoints follow the Llama-2 architecture~\cite{touvron2023}, a decoder-only transformer~\cite{vaswani2017} with RMSNorm~\cite{zhang2019}, rotary embeddings~\cite{su2024}, and a SwiGLU feed-forward block~\cite{shazeer2020} (Table~\ref{tab:models}). Per token and layer the program computes the $q$, $k$, $v$, and output projections ($4d^2$ weights), three feed-forward matrices ($3dh$ weights), attention over the cached keys and values, and finally a $d\times V$ classifier. The matrix parameters touched per token are $M = L(4d^2+3dh)+dV$. The work is $\approx 2M$~FLOP and the traffic $\approx 4M$ bytes (fp32) plus key--value cache reads averaged over a 256-token context, so the arithmetic intensity (AI) is \MillAIFifteen{} FLOP/B for all three models.
+
+\begin{table}[t]
+\centering
+\caption{TinyStories checkpoints (fp32, vocabulary $V=32000$).}
+\label{tab:models}
+\footnotesize
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Model & $d$ & $h$ & $L$ & Heads & MB/token & Regions/token \\
+\midrule
+15M & 288 & 768 & 6 & 6 & \MillBytesPerTokenMBFifteen{} & \MillRegionsFifteen{} \\
+42M & 512 & 1376 & 8 & 8 & \MillBytesPerTokenMBFortyTwo{} & \MillRegionsFortyTwo{} \\
+110M & 768 & 2048 & 12 & 12 & \MillBytesPerTokenMBOneTen{} & \MillRegionsOneTen{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Performance models.} Amdahl's law gives the speedup on $p$ processors as $S(p) = 1/(f + (1-f)/p)$ for serial fraction $f$. The roofline bounds performance by $\min(\text{peak},\ \text{AI}\times \text{BW})$; for decoding this becomes tokens per second $\le$ BW\,/\,(bytes per token)~\cite{pope2023}. We take BW from a STREAM-style benchmark~\cite{mccalpin1995}, using the read-only kernel because the matrix--vector product only reads weights.
+
+\textbf{NUMA.} On a multi-socket server each memory controller is local to a group of cores (a NUMA node), and remote accesses cross the on-chip or inter-socket fabric with lower bandwidth. Linux places a page on the node of the thread that first touches it~\cite{lameter2013}. Pages of a memory-mapped file are page-cache pages, so they land wherever the file was first read, independent of which threads later use them. STREAM initializes its arrays in parallel, so it measures the bandwidth of perfectly placed data.
+
+\section{Parallelization Design}\label{sec:design}
+All implementations include one header, \texttt{common.h}, with the forward pass, RMSNorm, RoPE, residuals, SwiGLU, argmax sampling, and the benchmark harness. A backend supplies only \texttt{matmul(xout, x, w, n, d)} and \texttt{attention}, so every other instruction is shared, and differences in speed or output can only come from those two functions.
+
+\textbf{Sequential baseline (\seq).} A direct port of the \texttt{run.c} loops; its output is byte-identical to upstream \texttt{llama2.c} on all three models.
+
+\textbf{Thread pool (\thr).} Persistent \texttt{std::thread}s are created once; the calling thread is worker~0. Each token executes $8L+1$ parallel regions ($q$, $k$, $v$, attention, $W_o$, $W_1$, $W_3$, $W_2$ per layer, plus the classifier), i.e.\ 49 to 97 per token (Table~\ref{tab:models}), so the hand-off cost is paid tens of times per token. The default hand-off spins: a 64-byte-aligned atomic epoch is published with release ordering, workers spin on acquire loads with \texttt{\_mm\_pause} (yielding every 4096 spins), and completion is an atomic pending counter. The alternative, \texttt{cv}, uses a mutex and condition variable, so each region costs a futex sleep and wake per worker.
+
+The matrix--vector product splits the $d$ output rows into $p$ contiguous blocks that differ by at most one row, and each thread owns the same rows on every token. Each row's dot product is computed by its owner in sequential order, and the build uses neither \texttt{-ffast-math} nor \texttt{-march=native}, so the compiler cannot reassociate the reduction and \thr{} output is bit-identical to \seq{} for every $p$. The test suite checks this token for token for $p\in\{1,2,3,4,7,8,12\}$ on 15M and 42M and $p\in\{4,12\}$ on 110M, in both hand-off modes, and ThreadSanitizer~\cite{serebryany2009} reports no data race in the pool. Attention splits heads across threads. Row blocks are not rounded to cache lines: an output row is written once per region, so a shared boundary line costs one coherence miss, whereas rounding would leave some threads 33\% more rows at $d=288$ and $p=8$. With \texttt{--pin}, thread $i$ runs on the $i$-th core of the allowed CPU set, filling physical cores before SMT siblings; on the server this fills one NUMA node, then the next.
+
+\textbf{SIMD (\simd).} The same pool, but each dot product uses AVX2 FMA with four independent 8-wide accumulators and unaligned loads (the checkpoint's 28-byte header misaligns the weights). This changes the summation order; greedy tokens still matched \seq{} for every tested model and thread count, which is an observation, not a guarantee.
+
+\textbf{Weight placement.} By default every version memory-maps the checkpoint, as \texttt{llama2.c} does. With \texttt{--weights first-touch} the pool versions instead copy the file into anonymous memory before decoding, inside one parallel region in which each thread copies exactly the rows of every matrix that it computes in \texttt{matmul}, on the same pinned core; the main thread copies the remaining bytes. First-touch then places every row on the node of the core that reads it on every token (``owner computes, owner places''). \texttt{--weights interleave} makes the same copy after an \texttt{mbind} call that spreads pages round-robin over all nodes, as \texttt{numactl --interleave} would. Both copies use 4~KiB pages, as the page cache does, and are checked byte for byte against the file.
+
+\textbf{GPU (\cuda).} A backend hook lets \cuda{} replace the forward pass while reusing the tokenizer, sampler, and harness. Weights are copied to the device once; one warp computes each output row, residual adds are fused into $W_o$ and $W_2$, $W_1$, $W_3$, and SwiGLU form one kernel, and attention uses one block per head. The whole step is captured once as a CUDA graph and replayed per token; only the logits return to the host. Its greedy tokens also match \seq{}.
+
+\section{Experimental Setup}
+Each measurement decodes 256 tokens from a fixed prompt at temperature~0 and batch size~1 after one warm-up run; we report the median tokens per second of five timed runs (decode time only). Threads are always pinned. The primary platform (Table~\ref{tab:platform}) is one exclusively allocated node of the Mill cluster: two \MillCPUName{}s with SMT disabled. Each 4-core complex (CCX) shares a 16~MB L3, and the firmware exposes four NUMA nodes per socket, each with eight cores and two of the socket's eight DDR4 channels. We measure 1 to \MillThreadsMax{} threads in powers of two, so 8 threads fill node~0 and 32 fill socket~0. The largest coefficient of variation is \MillMaxCV{} (one slow first run of 110M \simd{} at one thread). The desktop (``Desk'') runs inside a WSL2 virtual machine that exposes \DeskCores{} of the 5800X3D's eight cores with 2-way SMT, a single NUMA node, and a 96~MB L3; we measure $p\in\{1,2,3,4,6,8,12\}$. \simd{} adds \texttt{-mavx2 -mfma -ffp-contract=off}, so FMA appears only where the intrinsics request it. The GPU runs use one NVIDIA V100-SXM2 (32~GB HBM2, 900~GB/s nominal) on a Mill GPU node with CUDA~12.9.
+
+\begin{table}[t]
+\centering
+\caption{CPU platforms. STREAM uses parallel first touch and pinned threads (best of ten).}
+\label{tab:platform}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & Mill node & Desk \\
+\midrule
+CPU & 2$\times$ EPYC 7502 (Zen~2) & Ryzen 7 5800X3D (Zen~3) \\
+Cores $\times$ SMT & \MillCores{} $\times$ \MillSmtWays{} & \DeskCores{} $\times$ \DeskSmtWays{} (WSL2) \\
+NUMA nodes & \MillNumaNodes{} (\MillCoresPerNode{} cores each) & \DeskNumaNodes{} \\
+L3 & 16~MB per 4 cores, 256~MB & 96~MB \\
+STREAM read, 1 thr. & \MillStreamReadOne{}~GB/s & \DeskStreamReadOne{}~GB/s \\
+STREAM read, 1 node & \MillStreamReadOneNode{}~GB/s & \DeskStreamReadMax{}~GB/s \\
+STREAM read, max & \MillStreamReadMax{}~GB/s & \DeskStreamReadMax{}~GB/s \\
+Compiler & \MillCompiler{} & \DeskCompiler{} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Results}
+Unless stated otherwise, results are from the Mill node.
+
+\subsection{E1: Strong scaling}
+Figure~\ref{fig:speedup} shows the speedup of \thr{} over \seq{}. Up to \MillCoresPerNode{} threads, which fill NUMA node~0, 42M and 110M scale almost linearly, to \MillThrSpeedupAtEightFortyTwo{}$\times$ and \MillThrSpeedupAtEightOneTen{}$\times$ (efficiency \MillThrEffAtEightFortyTwo{} and \MillThrEffAtEightOneTen{}). Beyond one node, scaling is irregular. 110M peaks at \MillThrSpeedupAtSixteenOneTen{}$\times$ with 16 threads and falls to \MillThrSpeedupAtSixtyFourOneTen{}$\times$ at 64. 42M gains little from 8 to 32 threads and then jumps to \MillThrSpeedupAtSixtyFourFortyTwo{}$\times$ at 64. 15M stalls at \MillThrSpeedupAtEightFifteen{}$\times$ with 8 threads, then jumps to \MillThrSpeedupAtSixteenFifteen{}$\times$ at 16 and \MillThrSpeedupAtSixtyFourFifteen{}$\times$ at 64. E2 and E6 trace the 110M decline to data placement, and E4 traces the jumps to cache capacity. On the single-node desktop the same code scales smoothly: \DeskThrSpeedupAtSixOneTen{}$\times$ on six cores and \DeskBestThrSpeedupFifteen{}--\DeskBestThrSpeedupFortyTwo{}$\times$ for 15M and 42M with SMT.
+
+Near-linear scaling inside a node is possible because the scalar kernel is limited by latency, not bandwidth. Without \texttt{-ffast-math}, GCC can neither vectorize nor reassociate the dot product, so each row is one chain of dependent adds. Sequential 110M decoding runs at \MillSeqToksOneTen{} tok/s, about 2.2~GFLOP/s, or one multiply-add per three cycles at the 3.35~GHz maximum boost clock, the floating-point add latency of Zen~2. It consumes only \MillSeqEffBWOneTen{}~GB/s, against \MillStreamReadOne{}~GB/s that one core can read. Eight such cores demand about 35~GB/s, which is what one node supplies (\MillStreamReadOneNode{}~GB/s), so 110M \thr{} reaches the node's bandwidth exactly when it fills the node.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{speedup.pdf}
+\caption{Speedup of \thr{} over \seq{} on the Mill node versus threads (log--log), with the ideal line and the least-squares Amdahl fit (dotted). Threads fill NUMA node~0 first (8 cores), then node~1, and so on.}
+\label{fig:speedup}
+\end{figure}
+
+\subsection{E2: Memory bandwidth and the roofline}
+STREAM read bandwidth grows in steps as threads spill onto new NUMA nodes: \MillStreamReadOne{}~GB/s for one thread, \MillStreamReadOneNode{}~GB/s for the \MillCoresPerNode{} cores of node~0, and \MillStreamReadMax{}~GB/s with all \MillCores{} cores (Fig.~\ref{fig:bandwidth}). The 110M model, which cannot be cached, flattens near the one-node level in both versions. \simd{} streams \MillSimdEffBWAtTwoOneTen{}~GB/s with only two threads, and neither version exceeds \MillEffBWBestSimdOneTen{}~GB/s at any thread count: \MillPctCeilSimdOneTen{} of the \MillPredCeilToksOneTen{} tok/s ceiling implied by the full-machine read bandwidth (Table~\ref{tab:ceiling}). Because all three models have the same AI, far left of the ridge point, the roofline reduces to this one bandwidth bound per thread count. Adding nodes adds bandwidth only if the data is spread over their memory. The memory-mapped checkpoint sits on the node that first read the file, so threads on other nodes only add remote requests to its two memory channels, as E6 confirms.
+
+The cacheable models behave differently. With 32 threads, \simd{} on 15M moves \MillEffBWBestSimdFifteen{}~GB/s, more than STREAM reads from DRAM with the same cores, because the weights are served from L3 (E4). On the single-node desktop, \simd{} on 110M reaches \DeskPctCeilSimdOneTen{} of its ceiling with only \DeskBestSimdThreadsOneTen{} threads.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{bandwidth.pdf}
+\caption{Effective bandwidth (tok/s $\times$ bytes per token) versus threads on the Mill node for (a) \thr{} and (b) \simd{}, with STREAM read and triad bandwidth (log axes). The dotted line is STREAM read with the 8 cores of one NUMA node. Points above the STREAM line are served from cache.}
+\label{fig:bandwidth}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{model.pdf}
+\caption{Measured throughput of \thr{} and \simd{} with memory-mapped weights (colored) and the min(Amdahl, bandwidth) model (gray) on the Mill node for (a) 15M, (b) 42M and (c) 110M. Vertical axes differ per panel.}
+\label{fig:model}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{DRAM ceiling (full-machine STREAM read / bytes per token) versus the best measured throughput with memory-mapped weights; $p$ is the thread count of the best run.}
+\label{tab:ceiling}
+\footnotesize
+\resizebox{\columnwidth}{!}{\MillCeilingTable}
+\end{table}
+
+\subsection{E3: Amdahl's law and synchronization}
+Table~\ref{tab:amdahl} compares two serial fractions. $f_\mathrm{meas}$ comes from \texttt{--profile} at one thread: decode time minus matmul and attention time. It is \MillFmeasOneTen{} to \MillFmeasFifteen{} and shrinks with model size, because the serial work (norms, RoPE, residuals, argmax) is $O(d)$, $O(h)$, or $O(V)$ while the matmuls are $O(d^2)$; it would permit speedups of \MillAmdahlBoundFifteen{} to \MillAmdahlBoundOneTen{}. The fitted fraction $f_\mathrm{fit}$ is the closed-form least-squares fit in $1/S$ space,
+\begin{equation}
+f=\frac{\sum_p (1/S_p - 1/p)(1-1/p)}{\sum_p (1-1/p)^2},
+\end{equation}
+which gives \MillFfitFortyTwo{} to \MillFfitOneTen{}, ten to twenty times $f_\mathrm{meas}$. The fit is not meaningful here: Amdahl's law cannot produce the jumps or the decline of Fig.~\ref{fig:speedup}, and the dotted curves miss the data in both directions. The serial part itself also slows as threads are added: for 110M it grows from \MillSerialMsOneOneTen{} to \MillSerialMsMaxOneTen{}~ms per token between one and 64 threads, probably because the main thread must pull activations written by cores on other nodes.
+
+\begin{table}[t]
+\centering
+\caption{Time shares at one thread, measured and fitted serial fractions, and the bound $1/f_\mathrm{meas}$ (Mill).}
+\label{tab:amdahl}
+\footnotesize
+\resizebox{\columnwidth}{!}{\MillAmdahlTable}
+\end{table}
+
+Synchronization matters more than serial code. In a separate three-run sweep on 15M at \MillSyncThreadsMax{} threads, spinning is \MillSpinOverCvAtMax{}$\times$ faster than the condition variable: a token takes \MillSyncCvMsMax{}~ms with \texttt{cv} against \MillSyncSpinMsMax{}~ms with spin, i.e.\ \MillSyncCvUsRegionMax{} against \MillSyncSpinUsRegionMax{}~$\mu$s per region. Waking 63 sleeping threads on two sockets and collecting their completions adds about \MillSyncExtraUsRegionMax{}~$\mu$s to every region, so \texttt{cv} throughput peaks at 16 threads and then collapses to barely above one thread's. On the desktop the gap at 12 threads is \DeskSpinOverCvAtMax{}$\times$.
+
+\begin{table}[t]
+\centering
+\caption{Parallel efficiency of \thr{} (speedup over \seq{} divided by $p$) with memory-mapped weights, and with first-touch weights for 110M (E6).}
+\label{tab:eff}
+\footnotesize
+\resizebox{\columnwidth}{!}{\MillEffTable}
+\end{table}
+
+\subsection{E4: Model size, cache capacity, and a performance model}
+Model size changes which limit binds (Table~\ref{tab:eff}). Inside one node, efficiency at 8 threads is \MillThrEffAtEightFortyTwo{} for 42M and \MillThrEffAtEightOneTen{} for 110M; 15M reaches only \MillThrEffAtEightFifteen{}, a stall that E6 did not reproduce. Beyond one node 110M collapses to \MillThrEffAtSixtyFourOneTen{} at 64 threads, while 42M and 15M end at \MillThrEffAtSixtyFourFortyTwo{} and \MillThrEffAtSixtyFourFifteen{}.
+
+Two effects separate the models. 110M falls because its mapped pages sit on one node (E6); 15M and 42M recover because they fit in cache. With compact pinning, $p$ threads own $16\lceil p/4\rceil$~MB of L3, and because each thread reads the same rows on every token, a model whose bytes fit stays in L3 across tokens. 15M (\MillBytesPerTokenMBFifteen{}~MB per token) first fits at $p=\MillLThreeFitThreadsFifteen{}$, 42M (\MillBytesPerTokenMBFortyTwo{}~MB) at $p=\MillLThreeFitThreadsFortyTwo{}$ (of the measured counts), and 110M (\MillBytesPerTokenMBOneTen{}~MB) never fits into the \MillLThreeTotalMB{}~MB. These are exactly the thread counts of the jumps in Fig.~\ref{fig:speedup}. The superlinear segments are a direct consequence of the static partition: a dynamic schedule would move rows between threads and likely lose both the cache reuse and the placement of E6.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{e5.pdf}
+\caption{Throughput on the Mill node of \seq{}, the best \thr{} run (thread count in parentheses), \simd{} with one thread, the best \simd{} run, and \cuda{} on a V100 for (a) 15M, (b) 42M and (c) 110M. CPU runs use memory-mapped weights.}
+\label{fig:e5}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{numa.pdf}
+\caption{Throughput versus threads on the Mill node with memory-mapped, interleaved, and first-touch weights, for \thr{} (solid) and \simd{} (dashed), and the DRAM ceiling STREAM read$(p)$\,/\,bytes per token (gray), for (a) 15M, (b) 42M and (c) 110M.}
+\label{fig:numa}
+\end{figure*}
+
+Figure~\ref{fig:model} overlays a model that predicts throughput as
+\begin{equation}
+\hat{R}(p)=\min\Bigl(R_1\, S_\mathrm{Amdahl}(p;f_\mathrm{meas}),\ \frac{\mathrm{BW}_\mathrm{read}(p)}{\text{bytes per token}}\Bigr),
+\end{equation}
+where $R_1$ is the measured one-thread throughput of the same implementation and $\mathrm{BW}_\mathrm{read}(p)$ the STREAM read bandwidth with $p$ threads. All inputs are measured; nothing is fitted. Within one node it predicts 110M within \MillModelErrNodeThrOneTen{} (\thr{}) and \MillModelErrNodeSimdOneTen{} (\simd{}), and 42M \thr{} within \MillModelErrNodeThrFortyTwo{}. Beyond one node it over-predicts 110M by up to \MillModelRatioMaxSimdOneTen{}$\times$, because $\mathrm{BW}_\mathrm{read}(p)$ assumes data spread over the nodes in use, which memory-mapped weights are not. It also misses 15M and 42M \simd{} by up to a factor of three at 2--8 threads, where their throughput stays below what one node's DRAM should deliver; E6 suggests that reading the mapped file itself, not its placement, is the cause.
+
+\subsection{E5: Comparison of implementations}
+With one thread \simd{} is \MillSimdOneSpeedupFifteen{}--\MillSimdOneSpeedupOneTen{}$\times$ faster than \seq{} (Fig.~\ref{fig:e5}). Its best runs reach \MillBestSimdToksFifteen{}, \MillBestSimdToksFortyTwo{}, and \MillBestSimdToksOneTen{} tok/s, against \MillBestThrToksFifteen{}, \MillBestThrToksFortyTwo{}, and \MillBestThrToksOneTen{} for \thr{}, so the vector kernel's advantage shrinks from \MillSimdOverThrBestFifteen{}$\times$ on 15M to \MillSimdOverThrBestOneTen{}$\times$ on 110M, where both versions wait for the same memory channels. The V100 runs \cuda{} at \MillBestCudaToksFifteen{}, \MillBestCudaToksFortyTwo{}, and \MillBestCudaToksOneTen{} tok/s. On 110M the GPU streams \MillCudaEffBWOneTen{}~GB/s, half its nominal HBM2 bandwidth, and is \MillCudaOverSimdBestOneTen{}$\times$ faster than the best CPU run with memory-mapped weights and still \MillCudaOverBestCpuOneTen{}$\times$ faster than the best first-touch run of E6. On 15M the GPU is slightly slower than \MillBestSimdThreadsFifteen{} CPU cores serving the model from L3 (\MillCudaOverSimdBestFifteen{}$\times$): a 15M step is a chain of tiny dependent kernels whose launch and synchronization latency likely dominate.
+
+\subsection{E6: NUMA weight placement}
+Figure~\ref{fig:numa} repeats the sweep at 8--64 threads with the three placements of Section~\ref{sec:design}, in one job on the same node, and asks the kernel (\texttt{move\_pages}) for the node of every weight page. With \texttt{mmap}, node~\MillNumaMmapTopNodeOneTen{} held all but a handful of the resident pages of every model; first-touch put each page on the node of the thread that computes its rows (node~0 alone at 8 threads, an eighth on each node at 64); interleave spread them evenly.
+
+For 110M, placement decides scaling beyond one node. With the mapped file, throughput peaks at 16 threads and falls to \MillNumaSimdMmapToksOneTen{} tok/s at 64. With first-touch it rises at every step, to \MillNumaSimdFirstTouchToksOneTen{} tok/s for \simd{} and \MillNumaThrFirstTouchToksOneTen{} for \thr{}: \MillNumaSimdFirstTouchOverMmapOneTen{}$\times$ and \MillNumaThrFirstTouchOverMmapOneTen{}$\times$ the mapped runs; the \simd{} run is \MillNumaSimdFirstTouchSpeedupOneTen{}$\times$ faster than \seq{}. Interleaving reaches only \MillNumaSimdInterleaveToksOneTen{} tok/s, because each thread then reads seven eighths of its rows from other nodes, and half of all its rows from the other socket; at 8 threads it is even slower than the mapped file (\MillNumaThrInterleaveToksAtEightOneTen{} against \MillNumaThrMmapToksAtEightOneTen{} tok/s for \thr{}), whose pages are then all local. For \thr{}, placement matters only while a model streams from DRAM: 42M runs \MillNumaThrFirstTouchOverMmapAtThirtyTwoFortyTwo{}$\times$ faster with first-touch at 32 threads, but the three placements converge at 64, where it fits in L3, and 15M is insensitive to placement from 16 threads on. The 15M \thr{} stall at 8 threads in E1 (\MillThrToksAtEightFifteen{} tok/s) does not recur here (\MillNumaThrMmapToksAtEightFifteen{} tok/s), so in that job its pages were probably on another node.
+
+First-touch makes the bandwidth term of the model of E4 describe the data, but 110M still reaches a shrinking share of it: \MillNumaPctCeilSimdFirstTouchAtEightOneTen{}, \MillNumaPctCeilSimdFirstTouchAtSixteenOneTen{}, \MillNumaPctCeilSimdFirstTouchAtThirtyTwoOneTen{}, and \MillNumaPctCeilSimdFirstTouchAtSixtyFourOneTen{} at 8, 16, 32, and 64 threads. At 64 threads a token takes \MillNumaTokenMsOneTen{}~ms, of which streaming its bytes at the full-machine STREAM rate would take \MillNumaStreamMsOneTen{}~ms. The E3 profile (\thr{}, mapped weights) shows what else grows with $p$: attention takes \MillAttnMsAtSixtyFourOneTen{}~ms per token at 64 threads against \MillAttnMsAtSixteenOneTen{}~ms at 16, and serial code \MillSerialMsAtSixtyFourOneTen{}~ms. Attention is split over heads, and 110M has only 12, so 52 of the 64 threads idle in that region, while the 12 owners, which the static split spreads over all eight nodes, read a key--value cache that sits on one node. A parallel region whose parallelism is below $p$ is the next limit, and the one-thread profile behind $f_\mathrm{meas}$ cannot see it.
+
+The runs also expose an effect unrelated to NUMA. At 8 threads the mapped and first-touch weights are on the same node with the same alignment. \thr{} runs equally fast from both (\MillNumaThrFirstTouchOverMmapAtEightFifteen{}--\MillNumaThrFirstTouchOverMmapAtEightFortyTwo{}$\times$), but \simd{} runs \MillNumaSimdFirstTouchOverMmapAtEightFifteen{}$\times$ faster from the copy on 15M and \MillNumaSimdFirstTouchOverMmapAtEightFortyTwo{}$\times$ on 42M (110M: \MillNumaSimdFirstTouchOverMmapAtEightOneTen{}$\times$), and from the mapped 15M file it is even slower than \thr{} (\MillNumaSimdMmapToksAtEightFifteen{} against \MillNumaThrMmapToksAtEightFifteen{} tok/s). The vector kernel reading page-cache pages, not their placement, is thus the likely reason the 15M and 42M \simd{} curves of E1 gain so little from 1 to 8 threads (\MillSimdToksAtOneFifteen{} to \MillSimdToksAtEightFifteen{} tok/s on 15M), below the model of E4; without hardware counters we could not find the cause. On the single-node desktop the placements are within \DeskNumaThrSpreadAtCores{} for \thr{} at six threads, as expected without NUMA, while \simd{} is again faster from the copy on the models that stream from DRAM (\DeskNumaSimdFirstTouchOverMmapAtSixOneTen{}$\times$ on 110M, \DeskNumaSimdFirstTouchOverMmapAtSixFortyTwo{}$\times$ on 42M).
+
+\section{Discussion}
+\textbf{Latency-bound versus bandwidth-bound.} The scalar code scales better than the vectorized code because it is slower per core (\MillSeqEffBWOneTen{}~GB/s per thread): eight \thr{} threads saturate a node, two \simd{} threads nearly do. A roofline that ignored the latency bound would label the scalar code memory-bound.
+
+\textbf{Placement is part of the parallel algorithm.} The static row partition fixes which core reads which weights on every token; that lets a thread's rows stay in its L3 and makes owner-local placement possible, if the pages are placed to match. Memory-mapping the checkpoint, the natural choice for a single-threaded program, silently puts the whole model on one node; on a single-node desktop it costs \thr{} nothing, on an eight-node server it costs a factor of \MillNumaThrFirstTouchOverMmapOneTen{} at 64 threads. The fix adds no work per token, only a parallel copy at load time, in which the same partition that assigns rows to threads also assigns pages to nodes, and a second copy of the weights in memory.
+
+\textbf{The serial-fraction gap.} Profiling gives $f<0.6\%$, yet no thread count comes close to the implied bound of \MillAmdahlBoundFifteen{}$\times$. A constant-$f$ Amdahl model is the wrong model of this program: fork/join cost and serial time grow with $p$, attention cannot use more threads than there are heads, cache capacity grows with $p$, and bandwidth depends on placement. This agrees with Hill and Marty's argument that realistic multicore speedup must account for overheads and resources that Amdahl's law omits~\cite{hill2008}.
+
+\textbf{Limitations.} We measured one server node type and one GPU, with one job per experiment. Memory-mapped placement depends on the page-cache history of the node, so the plateau level of the mmap runs is specific to where the file was first read. In every placement the main thread zeroes the activations and key--value cache before the pool starts, so they sit on one node. We had no hardware counters, so the latency-bound explanation rests on cycle accounting and the boost clock, and the cause of the page-cache penalty of \simd{} (E6) remains open. We use fp32 weights, batch size one, and greedy decoding; batching or quantization changes the arithmetic intensity.
+
+\section{Conclusion}
+A parallel LLM decoder is limited by whichever resource its kernel and data layout exhaust first. With a scalar kernel the limit is floating-point add latency, and the decoder scales almost linearly until it fills a NUMA node. With AVX2, two threads nearly saturate one node's memory channels. Beyond one node, scaling is decided by where the weights live: memory-mapped weights cap 110M at \MillPctCeilSimdOneTen{} of the machine's ceiling, owner-computes first-touch placement raises its throughput \MillNumaSimdFirstTouchOverMmapOneTen{}-fold at 64 threads, and models that fit in the aggregate L3 of the cores in use gain superlinearly whatever the placement. The serial fraction is too small to matter; a spinning pool is essential at 64 threads. A min(Amdahl, bandwidth) model of measured inputs predicts 110M within \MillModelErrNodeThrOneTen{} inside one node; beyond it, its bandwidth term holds only for data placed where it is read, and even then 110M reaches only \MillNumaPctCeilSimdFirstTouchAtSixtyFourOneTen{} of it, as attention uses only 12 of the 64 threads and serial code remains.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
