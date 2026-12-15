@@ -74,6 +74,10 @@ Figures and report numbers:
 cd report && latexmk -pdf main.tex
 ```
 
+`scripts/make_overleaf.sh` packages the report (`main.tex`, `refs.bib`, the figures it
+includes, and the generated macros) as `build/overleaf.zip`, ready for Overleaf's
+New Project → Upload Project.
+
 ## GPU (optional)
 
 `llama_cuda` is not part of `make`. It needs a CUDA toolkit (nvcc; the host code is
