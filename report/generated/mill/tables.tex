@@ -1,5 +1,5 @@
 % produced by scripts/plot.py
-% tabular bodies (booktabs): \MillPlatformTable, \MillCeilingTable, \MillAmdahlTable
+% tabular bodies (booktabs): \MillPlatformTable, \MillCeilingTable, \MillAmdahlTable, \MillNumaTable
 
 \newcommand{\MillPlatformTable}{%
 \begin{tabular}{@{}ll@{}}
@@ -39,6 +39,19 @@ Model & matmul & attn. & serial $f_\mathrm{meas}$ & $f_\mathrm{fit}^{\le c}$ & $
 15M & 95.1\% & 4.3\% & 0.58\% & 6.74\% & 6.74\% & 173 \\
 42M & 97.0\% & 2.6\% & 0.41\% & 4.21\% & 4.21\% & 245 \\
 110M & 97.9\% & 1.8\% & 0.33\% & 7.05\% & 7.05\% & 300 \\
+\bottomrule
+\end{tabular}
+}
+
+\newcommand{\MillNumaTable}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Model & mmap & interleave & first-touch & first-touch/mmap & ceiling \\
+ & \multicolumn{3}{c}{(tok/s, simd, $p=64$)} & & (tok/s) \\
+\midrule
+15M & 2223 & 2031 & 2235 & 1.01$\times$ & 3939 \\
+42M & 930 & 980 & 1006 & 1.08$\times$ & 1441 \\
+110M & 66.5 & 211 & 300 & 4.51$\times$ & 550 \\
 \bottomrule
 \end{tabular}
 }

@@ -1010,6 +1010,13 @@ def build_numbers(D):
         pr = D.profile[("thr", m, ps[0] if which == 0 else ps[-1])]
         return pr["serial"] / pr["steps"] * 1e3
 
+    for (i, m, p), pr in sorted(D.profile.items()):
+        if i == "thr" and p in P_WORDS:
+            at = f"At{P_WORDS[p]}{MODELS[m]['word']}"
+            A(f"SerialMs{at}", fmt(pr["serial"] / pr["steps"] * 1e3, 3),
+              f"thr serial time per token at {p} threads, ms ({MODELS[m]['short']})")
+            A(f"AttnMs{at}", fmt(pr["attn"] / pr["steps"] * 1e3, 2),
+              f"thr attention time per token at {p} threads, ms ({MODELS[m]['short']})")
     PM("SerialMsOne", lambda m: fmt(serial_ms(m, 0), 3),
        "serial time per token at 1 thread, ms")
     PM("SerialMsMax", lambda m: fmt(serial_ms(m, 1), 3),
@@ -1237,6 +1244,60 @@ def add_numa_numbers(D, mac):
     PM("NumaMmapNodes", ifm(lambda m: str(len(D.page_share("mmap", m)[2]))
                             if D.page_share("mmap", m) else "--"),
        "E6 mmap: number of NUMA nodes holding weight pages")
+    add_numa_detail_numbers(D, mac)
+
+
+def add_numa_detail_numbers(D, mac):
+    """E6 values at every measured thread count, the first-touch speedup over seq,
+    the best CPU run of any placement against the GPU, and a time budget per token."""
+    A = mac.add
+    for m in D.numa_models():
+        c = MODELS[m]
+        M = c["word"]
+        seq = D.med("seq", m, 1)
+        for impl in ("thr", "simd"):
+            I = impl.capitalize()
+            for p in D.numa_ps("first-touch", impl, m):
+                if p not in P_WORDS:
+                    continue
+                at = f"At{P_WORDS[p]}{M}"
+                for pl, pc in PLACEMENTS.items():
+                    A(f"Numa{I}{pc['word']}Toks{at}", fmt_tok(D.numa_med(pl, impl, m, p)),
+                      f"E6 {impl} tok/s, {pl}, {p} threads ({c['short']})")
+                mm = D.numa_med("mmap", impl, m, p)
+                for pl in ("first-touch", "interleave"):
+                    A(f"Numa{I}{PLACEMENTS[pl]['word']}OverMmap{at}",
+                      fmt(_ratio(D.numa_med(pl, impl, m, p), mm), 2),
+                      f"E6 {impl} {pl} / mmap at {p} threads ({c['short']})")
+                A(f"NumaPctCeil{I}FirstTouch{at}",
+                  pct(_ratio(D.numa_med("first-touch", impl, m, p), D.numa_ceiling(m, p)), 0),
+                  f"E6 {impl} first-touch as % of STREAM read({p}) / bytes ({c['short']})")
+            p, t = D.numa_best("first-touch", impl, m)
+            A(f"Numa{I}FirstTouchSpeedup{M}", fmt(_ratio(t, seq)),
+              f"best E6 {impl} first-touch tok/s / E1 seq tok/s ({c['short']})")
+            A(f"Numa{I}FirstTouchEff{M}", pct(_ratio(t, seq) / p if t and seq else None, 0),
+              f"best E6 {impl} first-touch speedup over seq / p ({c['short']})")
+        for p in D.numa_threads():
+            if p in P_WORDS:
+                A(f"NumaCeilToksAt{P_WORDS[p]}{M}", fmt_tok(D.numa_ceiling(m, p)),
+                  f"E6 ceiling STREAM read({p}) / bytes per token ({c['short']})")
+        # Best CPU run of any version and placement (E1 + E6), against the GPU.
+        cpu = [D.best(i, m)[1] for i in ("thr", "simd")]
+        cpu += [D.numa_best(pl, i, m)[1] for pl in PLACEMENTS for i in ("thr", "simd")]
+        cpu = max((v for v in cpu if v), default=None)
+        A(f"BestCpuToks{M}", fmt_tok(cpu), f"best CPU tok/s over E1 and E6 ({c['short']})")
+        A(f"CudaOverBestCpu{M}", fmt(_ratio(D.best("cuda", m)[1], cpu), 2),
+          f"best cuda / best CPU over E1 and E6 ({c['short']})")
+        # Time per token of the best first-touch simd run, and the time it would
+        # take to stream its bytes at the STREAM read rate (only meaningful when the
+        # model streams from DRAM, i.e. when streaming takes less than the token).
+        p, t = D.numa_best("first-touch", "simd", m)
+        ceil = D.numa_ceiling(m, p) if p else None
+        if t and ceil and ceil > t:
+            A(f"NumaTokenMs{M}", fmt(1e3 / t, 2),
+              f"ms per token, best E6 first-touch simd ({c['short']})")
+            A(f"NumaStreamMs{M}", fmt(1e3 / ceil, 2),
+              f"bytes per token / STREAM read at that thread count, ms ({c['short']})")
 
 
 def _ratio(a, b):

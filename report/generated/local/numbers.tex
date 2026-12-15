@@ -88,6 +88,48 @@
 %   \DeskAmdahlBoundFifteen: Amdahl speedup bound 1/f_meas (15M)
 %   \DeskAmdahlBoundFortyTwo: Amdahl speedup bound 1/f_meas (42M)
 %   \DeskAmdahlBoundOneTen: Amdahl speedup bound 1/f_meas (110M)
+%   \DeskSerialMsAtOneOneTen: thr serial time per token at 1 threads, ms (110M)
+%   \DeskAttnMsAtOneOneTen: thr attention time per token at 1 threads, ms (110M)
+%   \DeskSerialMsAtTwoOneTen: thr serial time per token at 2 threads, ms (110M)
+%   \DeskAttnMsAtTwoOneTen: thr attention time per token at 2 threads, ms (110M)
+%   \DeskSerialMsAtThreeOneTen: thr serial time per token at 3 threads, ms (110M)
+%   \DeskAttnMsAtThreeOneTen: thr attention time per token at 3 threads, ms (110M)
+%   \DeskSerialMsAtFourOneTen: thr serial time per token at 4 threads, ms (110M)
+%   \DeskAttnMsAtFourOneTen: thr attention time per token at 4 threads, ms (110M)
+%   \DeskSerialMsAtSixOneTen: thr serial time per token at 6 threads, ms (110M)
+%   \DeskAttnMsAtSixOneTen: thr attention time per token at 6 threads, ms (110M)
+%   \DeskSerialMsAtEightOneTen: thr serial time per token at 8 threads, ms (110M)
+%   \DeskAttnMsAtEightOneTen: thr attention time per token at 8 threads, ms (110M)
+%   \DeskSerialMsAtTwelveOneTen: thr serial time per token at 12 threads, ms (110M)
+%   \DeskAttnMsAtTwelveOneTen: thr attention time per token at 12 threads, ms (110M)
+%   \DeskSerialMsAtOneFifteen: thr serial time per token at 1 threads, ms (15M)
+%   \DeskAttnMsAtOneFifteen: thr attention time per token at 1 threads, ms (15M)
+%   \DeskSerialMsAtTwoFifteen: thr serial time per token at 2 threads, ms (15M)
+%   \DeskAttnMsAtTwoFifteen: thr attention time per token at 2 threads, ms (15M)
+%   \DeskSerialMsAtThreeFifteen: thr serial time per token at 3 threads, ms (15M)
+%   \DeskAttnMsAtThreeFifteen: thr attention time per token at 3 threads, ms (15M)
+%   \DeskSerialMsAtFourFifteen: thr serial time per token at 4 threads, ms (15M)
+%   \DeskAttnMsAtFourFifteen: thr attention time per token at 4 threads, ms (15M)
+%   \DeskSerialMsAtSixFifteen: thr serial time per token at 6 threads, ms (15M)
+%   \DeskAttnMsAtSixFifteen: thr attention time per token at 6 threads, ms (15M)
+%   \DeskSerialMsAtEightFifteen: thr serial time per token at 8 threads, ms (15M)
+%   \DeskAttnMsAtEightFifteen: thr attention time per token at 8 threads, ms (15M)
+%   \DeskSerialMsAtTwelveFifteen: thr serial time per token at 12 threads, ms (15M)
+%   \DeskAttnMsAtTwelveFifteen: thr attention time per token at 12 threads, ms (15M)
+%   \DeskSerialMsAtOneFortyTwo: thr serial time per token at 1 threads, ms (42M)
+%   \DeskAttnMsAtOneFortyTwo: thr attention time per token at 1 threads, ms (42M)
+%   \DeskSerialMsAtTwoFortyTwo: thr serial time per token at 2 threads, ms (42M)
+%   \DeskAttnMsAtTwoFortyTwo: thr attention time per token at 2 threads, ms (42M)
+%   \DeskSerialMsAtThreeFortyTwo: thr serial time per token at 3 threads, ms (42M)
+%   \DeskAttnMsAtThreeFortyTwo: thr attention time per token at 3 threads, ms (42M)
+%   \DeskSerialMsAtFourFortyTwo: thr serial time per token at 4 threads, ms (42M)
+%   \DeskAttnMsAtFourFortyTwo: thr attention time per token at 4 threads, ms (42M)
+%   \DeskSerialMsAtSixFortyTwo: thr serial time per token at 6 threads, ms (42M)
+%   \DeskAttnMsAtSixFortyTwo: thr attention time per token at 6 threads, ms (42M)
+%   \DeskSerialMsAtEightFortyTwo: thr serial time per token at 8 threads, ms (42M)
+%   \DeskAttnMsAtEightFortyTwo: thr attention time per token at 8 threads, ms (42M)
+%   \DeskSerialMsAtTwelveFortyTwo: thr serial time per token at 12 threads, ms (42M)
+%   \DeskAttnMsAtTwelveFortyTwo: thr attention time per token at 12 threads, ms (42M)
 %   \DeskSerialMsOneFifteen: serial time per token at 1 thread, ms (15M)
 %   \DeskSerialMsOneFortyTwo: serial time per token at 1 thread, ms (42M)
 %   \DeskSerialMsOneOneTen: serial time per token at 1 thread, ms (110M)
@@ -425,6 +467,104 @@
 %   \DeskNumaMmapNodesFifteen: E6 mmap: number of NUMA nodes holding weight pages (15M)
 %   \DeskNumaMmapNodesFortyTwo: E6 mmap: number of NUMA nodes holding weight pages (42M)
 %   \DeskNumaMmapNodesOneTen: E6 mmap: number of NUMA nodes holding weight pages (110M)
+%   \DeskNumaThrMmapToksAtSixFifteen: E6 thr tok/s, mmap, 6 threads (15M)
+%   \DeskNumaThrInterleaveToksAtSixFifteen: E6 thr tok/s, interleave, 6 threads (15M)
+%   \DeskNumaThrFirstTouchToksAtSixFifteen: E6 thr tok/s, first-touch, 6 threads (15M)
+%   \DeskNumaThrFirstTouchOverMmapAtSixFifteen: E6 thr first-touch / mmap at 6 threads (15M)
+%   \DeskNumaThrInterleaveOverMmapAtSixFifteen: E6 thr interleave / mmap at 6 threads (15M)
+%   \DeskNumaPctCeilThrFirstTouchAtSixFifteen: E6 thr first-touch as % of STREAM read(6) / bytes (15M)
+%   \DeskNumaThrMmapToksAtTwelveFifteen: E6 thr tok/s, mmap, 12 threads (15M)
+%   \DeskNumaThrInterleaveToksAtTwelveFifteen: E6 thr tok/s, interleave, 12 threads (15M)
+%   \DeskNumaThrFirstTouchToksAtTwelveFifteen: E6 thr tok/s, first-touch, 12 threads (15M)
+%   \DeskNumaThrFirstTouchOverMmapAtTwelveFifteen: E6 thr first-touch / mmap at 12 threads (15M)
+%   \DeskNumaThrInterleaveOverMmapAtTwelveFifteen: E6 thr interleave / mmap at 12 threads (15M)
+%   \DeskNumaPctCeilThrFirstTouchAtTwelveFifteen: E6 thr first-touch as % of STREAM read(12) / bytes (15M)
+%   \DeskNumaThrFirstTouchSpeedupFifteen: best E6 thr first-touch tok/s / E1 seq tok/s (15M)
+%   \DeskNumaThrFirstTouchEffFifteen: best E6 thr first-touch speedup over seq / p (15M)
+%   \DeskNumaSimdMmapToksAtSixFifteen: E6 simd tok/s, mmap, 6 threads (15M)
+%   \DeskNumaSimdInterleaveToksAtSixFifteen: E6 simd tok/s, interleave, 6 threads (15M)
+%   \DeskNumaSimdFirstTouchToksAtSixFifteen: E6 simd tok/s, first-touch, 6 threads (15M)
+%   \DeskNumaSimdFirstTouchOverMmapAtSixFifteen: E6 simd first-touch / mmap at 6 threads (15M)
+%   \DeskNumaSimdInterleaveOverMmapAtSixFifteen: E6 simd interleave / mmap at 6 threads (15M)
+%   \DeskNumaPctCeilSimdFirstTouchAtSixFifteen: E6 simd first-touch as % of STREAM read(6) / bytes (15M)
+%   \DeskNumaSimdMmapToksAtTwelveFifteen: E6 simd tok/s, mmap, 12 threads (15M)
+%   \DeskNumaSimdInterleaveToksAtTwelveFifteen: E6 simd tok/s, interleave, 12 threads (15M)
+%   \DeskNumaSimdFirstTouchToksAtTwelveFifteen: E6 simd tok/s, first-touch, 12 threads (15M)
+%   \DeskNumaSimdFirstTouchOverMmapAtTwelveFifteen: E6 simd first-touch / mmap at 12 threads (15M)
+%   \DeskNumaSimdInterleaveOverMmapAtTwelveFifteen: E6 simd interleave / mmap at 12 threads (15M)
+%   \DeskNumaPctCeilSimdFirstTouchAtTwelveFifteen: E6 simd first-touch as % of STREAM read(12) / bytes (15M)
+%   \DeskNumaSimdFirstTouchSpeedupFifteen: best E6 simd first-touch tok/s / E1 seq tok/s (15M)
+%   \DeskNumaSimdFirstTouchEffFifteen: best E6 simd first-touch speedup over seq / p (15M)
+%   \DeskNumaCeilToksAtSixFifteen: E6 ceiling STREAM read(6) / bytes per token (15M)
+%   \DeskNumaCeilToksAtTwelveFifteen: E6 ceiling STREAM read(12) / bytes per token (15M)
+%   \DeskBestCpuToksFifteen: best CPU tok/s over E1 and E6 (15M)
+%   \DeskCudaOverBestCpuFifteen: best cuda / best CPU over E1 and E6 (15M)
+%   \DeskNumaThrMmapToksAtSixFortyTwo: E6 thr tok/s, mmap, 6 threads (42M)
+%   \DeskNumaThrInterleaveToksAtSixFortyTwo: E6 thr tok/s, interleave, 6 threads (42M)
+%   \DeskNumaThrFirstTouchToksAtSixFortyTwo: E6 thr tok/s, first-touch, 6 threads (42M)
+%   \DeskNumaThrFirstTouchOverMmapAtSixFortyTwo: E6 thr first-touch / mmap at 6 threads (42M)
+%   \DeskNumaThrInterleaveOverMmapAtSixFortyTwo: E6 thr interleave / mmap at 6 threads (42M)
+%   \DeskNumaPctCeilThrFirstTouchAtSixFortyTwo: E6 thr first-touch as % of STREAM read(6) / bytes (42M)
+%   \DeskNumaThrMmapToksAtTwelveFortyTwo: E6 thr tok/s, mmap, 12 threads (42M)
+%   \DeskNumaThrInterleaveToksAtTwelveFortyTwo: E6 thr tok/s, interleave, 12 threads (42M)
+%   \DeskNumaThrFirstTouchToksAtTwelveFortyTwo: E6 thr tok/s, first-touch, 12 threads (42M)
+%   \DeskNumaThrFirstTouchOverMmapAtTwelveFortyTwo: E6 thr first-touch / mmap at 12 threads (42M)
+%   \DeskNumaThrInterleaveOverMmapAtTwelveFortyTwo: E6 thr interleave / mmap at 12 threads (42M)
+%   \DeskNumaPctCeilThrFirstTouchAtTwelveFortyTwo: E6 thr first-touch as % of STREAM read(12) / bytes (42M)
+%   \DeskNumaThrFirstTouchSpeedupFortyTwo: best E6 thr first-touch tok/s / E1 seq tok/s (42M)
+%   \DeskNumaThrFirstTouchEffFortyTwo: best E6 thr first-touch speedup over seq / p (42M)
+%   \DeskNumaSimdMmapToksAtSixFortyTwo: E6 simd tok/s, mmap, 6 threads (42M)
+%   \DeskNumaSimdInterleaveToksAtSixFortyTwo: E6 simd tok/s, interleave, 6 threads (42M)
+%   \DeskNumaSimdFirstTouchToksAtSixFortyTwo: E6 simd tok/s, first-touch, 6 threads (42M)
+%   \DeskNumaSimdFirstTouchOverMmapAtSixFortyTwo: E6 simd first-touch / mmap at 6 threads (42M)
+%   \DeskNumaSimdInterleaveOverMmapAtSixFortyTwo: E6 simd interleave / mmap at 6 threads (42M)
+%   \DeskNumaPctCeilSimdFirstTouchAtSixFortyTwo: E6 simd first-touch as % of STREAM read(6) / bytes (42M)
+%   \DeskNumaSimdMmapToksAtTwelveFortyTwo: E6 simd tok/s, mmap, 12 threads (42M)
+%   \DeskNumaSimdInterleaveToksAtTwelveFortyTwo: E6 simd tok/s, interleave, 12 threads (42M)
+%   \DeskNumaSimdFirstTouchToksAtTwelveFortyTwo: E6 simd tok/s, first-touch, 12 threads (42M)
+%   \DeskNumaSimdFirstTouchOverMmapAtTwelveFortyTwo: E6 simd first-touch / mmap at 12 threads (42M)
+%   \DeskNumaSimdInterleaveOverMmapAtTwelveFortyTwo: E6 simd interleave / mmap at 12 threads (42M)
+%   \DeskNumaPctCeilSimdFirstTouchAtTwelveFortyTwo: E6 simd first-touch as % of STREAM read(12) / bytes (42M)
+%   \DeskNumaSimdFirstTouchSpeedupFortyTwo: best E6 simd first-touch tok/s / E1 seq tok/s (42M)
+%   \DeskNumaSimdFirstTouchEffFortyTwo: best E6 simd first-touch speedup over seq / p (42M)
+%   \DeskNumaCeilToksAtSixFortyTwo: E6 ceiling STREAM read(6) / bytes per token (42M)
+%   \DeskNumaCeilToksAtTwelveFortyTwo: E6 ceiling STREAM read(12) / bytes per token (42M)
+%   \DeskBestCpuToksFortyTwo: best CPU tok/s over E1 and E6 (42M)
+%   \DeskCudaOverBestCpuFortyTwo: best cuda / best CPU over E1 and E6 (42M)
+%   \DeskNumaThrMmapToksAtSixOneTen: E6 thr tok/s, mmap, 6 threads (110M)
+%   \DeskNumaThrInterleaveToksAtSixOneTen: E6 thr tok/s, interleave, 6 threads (110M)
+%   \DeskNumaThrFirstTouchToksAtSixOneTen: E6 thr tok/s, first-touch, 6 threads (110M)
+%   \DeskNumaThrFirstTouchOverMmapAtSixOneTen: E6 thr first-touch / mmap at 6 threads (110M)
+%   \DeskNumaThrInterleaveOverMmapAtSixOneTen: E6 thr interleave / mmap at 6 threads (110M)
+%   \DeskNumaPctCeilThrFirstTouchAtSixOneTen: E6 thr first-touch as % of STREAM read(6) / bytes (110M)
+%   \DeskNumaThrMmapToksAtTwelveOneTen: E6 thr tok/s, mmap, 12 threads (110M)
+%   \DeskNumaThrInterleaveToksAtTwelveOneTen: E6 thr tok/s, interleave, 12 threads (110M)
+%   \DeskNumaThrFirstTouchToksAtTwelveOneTen: E6 thr tok/s, first-touch, 12 threads (110M)
+%   \DeskNumaThrFirstTouchOverMmapAtTwelveOneTen: E6 thr first-touch / mmap at 12 threads (110M)
+%   \DeskNumaThrInterleaveOverMmapAtTwelveOneTen: E6 thr interleave / mmap at 12 threads (110M)
+%   \DeskNumaPctCeilThrFirstTouchAtTwelveOneTen: E6 thr first-touch as % of STREAM read(12) / bytes (110M)
+%   \DeskNumaThrFirstTouchSpeedupOneTen: best E6 thr first-touch tok/s / E1 seq tok/s (110M)
+%   \DeskNumaThrFirstTouchEffOneTen: best E6 thr first-touch speedup over seq / p (110M)
+%   \DeskNumaSimdMmapToksAtSixOneTen: E6 simd tok/s, mmap, 6 threads (110M)
+%   \DeskNumaSimdInterleaveToksAtSixOneTen: E6 simd tok/s, interleave, 6 threads (110M)
+%   \DeskNumaSimdFirstTouchToksAtSixOneTen: E6 simd tok/s, first-touch, 6 threads (110M)
+%   \DeskNumaSimdFirstTouchOverMmapAtSixOneTen: E6 simd first-touch / mmap at 6 threads (110M)
+%   \DeskNumaSimdInterleaveOverMmapAtSixOneTen: E6 simd interleave / mmap at 6 threads (110M)
+%   \DeskNumaPctCeilSimdFirstTouchAtSixOneTen: E6 simd first-touch as % of STREAM read(6) / bytes (110M)
+%   \DeskNumaSimdMmapToksAtTwelveOneTen: E6 simd tok/s, mmap, 12 threads (110M)
+%   \DeskNumaSimdInterleaveToksAtTwelveOneTen: E6 simd tok/s, interleave, 12 threads (110M)
+%   \DeskNumaSimdFirstTouchToksAtTwelveOneTen: E6 simd tok/s, first-touch, 12 threads (110M)
+%   \DeskNumaSimdFirstTouchOverMmapAtTwelveOneTen: E6 simd first-touch / mmap at 12 threads (110M)
+%   \DeskNumaSimdInterleaveOverMmapAtTwelveOneTen: E6 simd interleave / mmap at 12 threads (110M)
+%   \DeskNumaPctCeilSimdFirstTouchAtTwelveOneTen: E6 simd first-touch as % of STREAM read(12) / bytes (110M)
+%   \DeskNumaSimdFirstTouchSpeedupOneTen: best E6 simd first-touch tok/s / E1 seq tok/s (110M)
+%   \DeskNumaSimdFirstTouchEffOneTen: best E6 simd first-touch speedup over seq / p (110M)
+%   \DeskNumaCeilToksAtSixOneTen: E6 ceiling STREAM read(6) / bytes per token (110M)
+%   \DeskNumaCeilToksAtTwelveOneTen: E6 ceiling STREAM read(12) / bytes per token (110M)
+%   \DeskBestCpuToksOneTen: best CPU tok/s over E1 and E6 (110M)
+%   \DeskCudaOverBestCpuOneTen: best cuda / best CPU over E1 and E6 (110M)
+%   \DeskNumaTokenMsOneTen: ms per token, best E6 first-touch simd (110M)
+%   \DeskNumaStreamMsOneTen: bytes per token / STREAM read at that thread count, ms (110M)
 
 \newcommand{\DeskParamsFifteen}{15.2}
 \newcommand{\DeskParamsFortyTwo}{41.7}
@@ -513,6 +653,48 @@
 \newcommand{\DeskAmdahlBoundFifteen}{208}
 \newcommand{\DeskAmdahlBoundFortyTwo}{308}
 \newcommand{\DeskAmdahlBoundOneTen}{408}
+\newcommand{\DeskSerialMsAtOneOneTen}{0.178}
+\newcommand{\DeskAttnMsAtOneOneTen}{1.28}
+\newcommand{\DeskSerialMsAtTwoOneTen}{0.196}
+\newcommand{\DeskAttnMsAtTwoOneTen}{0.66}
+\newcommand{\DeskSerialMsAtThreeOneTen}{0.188}
+\newcommand{\DeskAttnMsAtThreeOneTen}{0.46}
+\newcommand{\DeskSerialMsAtFourOneTen}{0.194}
+\newcommand{\DeskAttnMsAtFourOneTen}{0.39}
+\newcommand{\DeskSerialMsAtSixOneTen}{0.204}
+\newcommand{\DeskAttnMsAtSixOneTen}{0.28}
+\newcommand{\DeskSerialMsAtEightOneTen}{0.208}
+\newcommand{\DeskAttnMsAtEightOneTen}{0.28}
+\newcommand{\DeskSerialMsAtTwelveOneTen}{0.249}
+\newcommand{\DeskAttnMsAtTwelveOneTen}{0.24}
+\newcommand{\DeskSerialMsAtOneFifteen}{0.043}
+\newcommand{\DeskAttnMsAtOneFifteen}{0.18}
+\newcommand{\DeskSerialMsAtTwoFifteen}{0.044}
+\newcommand{\DeskAttnMsAtTwoFifteen}{0.10}
+\newcommand{\DeskSerialMsAtThreeFifteen}{0.044}
+\newcommand{\DeskAttnMsAtThreeFifteen}{0.07}
+\newcommand{\DeskSerialMsAtFourFifteen}{0.053}
+\newcommand{\DeskAttnMsAtFourFifteen}{0.08}
+\newcommand{\DeskSerialMsAtSixFifteen}{0.055}
+\newcommand{\DeskAttnMsAtSixFifteen}{0.06}
+\newcommand{\DeskSerialMsAtEightFifteen}{0.052}
+\newcommand{\DeskAttnMsAtEightFifteen}{0.06}
+\newcommand{\DeskSerialMsAtTwelveFifteen}{0.059}
+\newcommand{\DeskAttnMsAtTwelveFifteen}{0.06}
+\newcommand{\DeskSerialMsAtOneFortyTwo}{0.088}
+\newcommand{\DeskAttnMsAtOneFortyTwo}{0.54}
+\newcommand{\DeskSerialMsAtTwoFortyTwo}{0.090}
+\newcommand{\DeskAttnMsAtTwoFortyTwo}{0.27}
+\newcommand{\DeskSerialMsAtThreeFortyTwo}{0.097}
+\newcommand{\DeskAttnMsAtThreeFortyTwo}{0.24}
+\newcommand{\DeskSerialMsAtFourFortyTwo}{0.089}
+\newcommand{\DeskAttnMsAtFourFortyTwo}{0.17}
+\newcommand{\DeskSerialMsAtSixFortyTwo}{0.094}
+\newcommand{\DeskAttnMsAtSixFortyTwo}{0.14}
+\newcommand{\DeskSerialMsAtEightFortyTwo}{0.100}
+\newcommand{\DeskAttnMsAtEightFortyTwo}{0.11}
+\newcommand{\DeskSerialMsAtTwelveFortyTwo}{0.133}
+\newcommand{\DeskAttnMsAtTwelveFortyTwo}{0.13}
 \newcommand{\DeskSerialMsOneFifteen}{0.043}
 \newcommand{\DeskSerialMsOneFortyTwo}{0.088}
 \newcommand{\DeskSerialMsOneOneTen}{0.178}
@@ -850,3 +1032,101 @@
 \newcommand{\DeskNumaMmapNodesFifteen}{1}
 \newcommand{\DeskNumaMmapNodesFortyTwo}{1}
 \newcommand{\DeskNumaMmapNodesOneTen}{1}
+\newcommand{\DeskNumaThrMmapToksAtSixFifteen}{548}
+\newcommand{\DeskNumaThrInterleaveToksAtSixFifteen}{557}
+\newcommand{\DeskNumaThrFirstTouchToksAtSixFifteen}{540}
+\newcommand{\DeskNumaThrFirstTouchOverMmapAtSixFifteen}{0.98}
+\newcommand{\DeskNumaThrInterleaveOverMmapAtSixFifteen}{1.02}
+\newcommand{\DeskNumaPctCeilThrFirstTouchAtSixFifteen}{66\%}
+\newcommand{\DeskNumaThrMmapToksAtTwelveFifteen}{868}
+\newcommand{\DeskNumaThrInterleaveToksAtTwelveFifteen}{844}
+\newcommand{\DeskNumaThrFirstTouchToksAtTwelveFifteen}{876}
+\newcommand{\DeskNumaThrFirstTouchOverMmapAtTwelveFifteen}{1.01}
+\newcommand{\DeskNumaThrInterleaveOverMmapAtTwelveFifteen}{0.97}
+\newcommand{\DeskNumaPctCeilThrFirstTouchAtTwelveFifteen}{114\%}
+\newcommand{\DeskNumaThrFirstTouchSpeedupFifteen}{7.9}
+\newcommand{\DeskNumaThrFirstTouchEffFifteen}{66\%}
+\newcommand{\DeskNumaSimdMmapToksAtSixFifteen}{3093}
+\newcommand{\DeskNumaSimdInterleaveToksAtSixFifteen}{3501}
+\newcommand{\DeskNumaSimdFirstTouchToksAtSixFifteen}{2863}
+\newcommand{\DeskNumaSimdFirstTouchOverMmapAtSixFifteen}{0.93}
+\newcommand{\DeskNumaSimdInterleaveOverMmapAtSixFifteen}{1.13}
+\newcommand{\DeskNumaPctCeilSimdFirstTouchAtSixFifteen}{348\%}
+\newcommand{\DeskNumaSimdMmapToksAtTwelveFifteen}{3310}
+\newcommand{\DeskNumaSimdInterleaveToksAtTwelveFifteen}{3284}
+\newcommand{\DeskNumaSimdFirstTouchToksAtTwelveFifteen}{3261}
+\newcommand{\DeskNumaSimdFirstTouchOverMmapAtTwelveFifteen}{0.99}
+\newcommand{\DeskNumaSimdInterleaveOverMmapAtTwelveFifteen}{0.99}
+\newcommand{\DeskNumaPctCeilSimdFirstTouchAtTwelveFifteen}{424\%}
+\newcommand{\DeskNumaSimdFirstTouchSpeedupFifteen}{29.3}
+\newcommand{\DeskNumaSimdFirstTouchEffFifteen}{245\%}
+\newcommand{\DeskNumaCeilToksAtSixFifteen}{822}
+\newcommand{\DeskNumaCeilToksAtTwelveFifteen}{768}
+\newcommand{\DeskBestCpuToksFifteen}{3501}
+\newcommand{\DeskCudaOverBestCpuFifteen}{0.59}
+\newcommand{\DeskNumaThrMmapToksAtSixFortyTwo}{192}
+\newcommand{\DeskNumaThrInterleaveToksAtSixFortyTwo}{188}
+\newcommand{\DeskNumaThrFirstTouchToksAtSixFortyTwo}{191}
+\newcommand{\DeskNumaThrFirstTouchOverMmapAtSixFortyTwo}{1.00}
+\newcommand{\DeskNumaThrInterleaveOverMmapAtSixFortyTwo}{0.98}
+\newcommand{\DeskNumaPctCeilThrFirstTouchAtSixFortyTwo}{64\%}
+\newcommand{\DeskNumaThrMmapToksAtTwelveFortyTwo}{309}
+\newcommand{\DeskNumaThrInterleaveToksAtTwelveFortyTwo}{232}
+\newcommand{\DeskNumaThrFirstTouchToksAtTwelveFortyTwo}{295}
+\newcommand{\DeskNumaThrFirstTouchOverMmapAtTwelveFortyTwo}{0.95}
+\newcommand{\DeskNumaThrInterleaveOverMmapAtTwelveFortyTwo}{0.75}
+\newcommand{\DeskNumaPctCeilThrFirstTouchAtTwelveFortyTwo}{105\%}
+\newcommand{\DeskNumaThrFirstTouchSpeedupFortyTwo}{7.9}
+\newcommand{\DeskNumaThrFirstTouchEffFortyTwo}{66\%}
+\newcommand{\DeskNumaSimdMmapToksAtSixFortyTwo}{379}
+\newcommand{\DeskNumaSimdInterleaveToksAtSixFortyTwo}{433}
+\newcommand{\DeskNumaSimdFirstTouchToksAtSixFortyTwo}{421}
+\newcommand{\DeskNumaSimdFirstTouchOverMmapAtSixFortyTwo}{1.11}
+\newcommand{\DeskNumaSimdInterleaveOverMmapAtSixFortyTwo}{1.14}
+\newcommand{\DeskNumaPctCeilSimdFirstTouchAtSixFortyTwo}{140\%}
+\newcommand{\DeskNumaSimdMmapToksAtTwelveFortyTwo}{278}
+\newcommand{\DeskNumaSimdInterleaveToksAtTwelveFortyTwo}{358}
+\newcommand{\DeskNumaSimdFirstTouchToksAtTwelveFortyTwo}{364}
+\newcommand{\DeskNumaSimdFirstTouchOverMmapAtTwelveFortyTwo}{1.31}
+\newcommand{\DeskNumaSimdInterleaveOverMmapAtTwelveFortyTwo}{1.29}
+\newcommand{\DeskNumaPctCeilSimdFirstTouchAtTwelveFortyTwo}{129\%}
+\newcommand{\DeskNumaSimdFirstTouchSpeedupFortyTwo}{11.3}
+\newcommand{\DeskNumaSimdFirstTouchEffFortyTwo}{188\%}
+\newcommand{\DeskNumaCeilToksAtSixFortyTwo}{301}
+\newcommand{\DeskNumaCeilToksAtTwelveFortyTwo}{281}
+\newcommand{\DeskBestCpuToksFortyTwo}{448}
+\newcommand{\DeskCudaOverBestCpuFortyTwo}{2.49}
+\newcommand{\DeskNumaThrMmapToksAtSixOneTen}{74.3}
+\newcommand{\DeskNumaThrInterleaveToksAtSixOneTen}{74.9}
+\newcommand{\DeskNumaThrFirstTouchToksAtSixOneTen}{73.9}
+\newcommand{\DeskNumaThrFirstTouchOverMmapAtSixOneTen}{0.99}
+\newcommand{\DeskNumaThrInterleaveOverMmapAtSixOneTen}{1.01}
+\newcommand{\DeskNumaPctCeilThrFirstTouchAtSixOneTen}{64\%}
+\newcommand{\DeskNumaThrMmapToksAtTwelveOneTen}{96.0}
+\newcommand{\DeskNumaThrInterleaveToksAtTwelveOneTen}{93.6}
+\newcommand{\DeskNumaThrFirstTouchToksAtTwelveOneTen}{61.1}
+\newcommand{\DeskNumaThrFirstTouchOverMmapAtTwelveOneTen}{0.64}
+\newcommand{\DeskNumaThrInterleaveOverMmapAtTwelveOneTen}{0.98}
+\newcommand{\DeskNumaPctCeilThrFirstTouchAtTwelveOneTen}{57\%}
+\newcommand{\DeskNumaThrFirstTouchSpeedupOneTen}{5.3}
+\newcommand{\DeskNumaThrFirstTouchEffOneTen}{89\%}
+\newcommand{\DeskNumaSimdMmapToksAtSixOneTen}{99.9}
+\newcommand{\DeskNumaSimdInterleaveToksAtSixOneTen}{103}
+\newcommand{\DeskNumaSimdFirstTouchToksAtSixOneTen}{108}
+\newcommand{\DeskNumaSimdFirstTouchOverMmapAtSixOneTen}{1.08}
+\newcommand{\DeskNumaSimdInterleaveOverMmapAtSixOneTen}{1.03}
+\newcommand{\DeskNumaPctCeilSimdFirstTouchAtSixOneTen}{94\%}
+\newcommand{\DeskNumaSimdMmapToksAtTwelveOneTen}{54.3}
+\newcommand{\DeskNumaSimdInterleaveToksAtTwelveOneTen}{44.7}
+\newcommand{\DeskNumaSimdFirstTouchToksAtTwelveOneTen}{91.4}
+\newcommand{\DeskNumaSimdFirstTouchOverMmapAtTwelveOneTen}{1.68}
+\newcommand{\DeskNumaSimdInterleaveOverMmapAtTwelveOneTen}{0.82}
+\newcommand{\DeskNumaPctCeilSimdFirstTouchAtTwelveOneTen}{85\%}
+\newcommand{\DeskNumaSimdFirstTouchSpeedupOneTen}{7.8}
+\newcommand{\DeskNumaSimdFirstTouchEffOneTen}{130\%}
+\newcommand{\DeskNumaCeilToksAtSixOneTen}{115}
+\newcommand{\DeskNumaCeilToksAtTwelveOneTen}{107}
+\newcommand{\DeskBestCpuToksOneTen}{117}
+\newcommand{\DeskCudaOverBestCpuOneTen}{4.68}
+\newcommand{\DeskNumaTokenMsOneTen}{9.26}
+\newcommand{\DeskNumaStreamMsOneTen}{8.71}
